@@ -6,7 +6,9 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const settingsSource = read('js/settings.js');
+// سطر الإصدار وختم التثبيت اتنقلوا لـjs/release-line.js (سلسلة الإقلاع)، وsettings.js بيكمّل السطر.
+const releaseLineSource = read('js/release-line.js');
+const settingsSource = releaseLineSource + '\n' + read('js/settings.js');
 const RELEASE = 'manzil-302f3103cb';
 const VERSION = '1.4.2';
 
@@ -99,9 +101,9 @@ test('a missing stamp is filled on render instead of leaving the line blank', ()
 });
 
 test('the release id comes from the build, never a hand-written literal', () => {
-    assert.match(settingsSource, /window\.MANZIL_RELEASE/);
+    assert.match(releaseLineSource, /window\.MANZIL_RELEASE/);
     assert.ok(!/manzil-[0-9a-f]{10}/.test(settingsSource),
-        'the settings module must not hard-code a release id');
+        'the release line must not hard-code a release id');
     // js/telemetry.js is generated with the release the build stamped into it.
     assert.match(read('js/telemetry.js'), /const RELEASE = 'manzil-[0-9a-f]{10}';/);
     // The readable version is baked by the same build, and version.json keeps both:
@@ -110,7 +112,7 @@ test('the release id comes from the build, never a hand-written literal', () => 
     const shipped = JSON.parse(read('version.json'));
     assert.match(shipped.version, /^\d+\.\d+\.\d+$/);
     assert.match(shipped.release, /^manzil-[0-9a-f]{10}$/);
-    assert.ok(!/manzil-[0-9a-f]{10}/.test(settingsSource), 'the settings module must not print the build id');
+    assert.ok(!/manzil-[0-9a-f]{10}/.test(settingsSource), 'the release line must not print the build id');
 });
 
 test('the app stamps the release at start, not when settings is opened', () => {

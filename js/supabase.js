@@ -1270,7 +1270,7 @@ async function loadStateOnce() {
     if (ownerMustChangePin) {
         stopOwnerNotificationsRealtime();
         stopManagerNotificationsRealtime();
-        state = {
+        if (typeof state !== 'undefined') state = {
             ...state, buildingName: '', managerName: '', managerPhone: '', buildingCity: '', buildingLatitude: null, buildingLongitude: null, defaultSubscription: 0,
             startingBalance: 0, floorCount: 0, apartmentsPerFloor: 0,
             residents: [], income: [], expenses: [], notices: [], ownerNotifications: [], managerNotifications: [], auditLogs: [],
@@ -1448,7 +1448,7 @@ async function loadStateOnce() {
         if (themeOnLoad.source === 'server') patch.syncedFrom = themeOnLoad.theme;
         uiPrefs.write(patch);
     }
-    state = {
+    if (typeof state !== 'undefined') state = {
         ...state,
         buildingName: building.name || 'Manzil',
         managerName: building.manager_name || '',
@@ -1807,7 +1807,7 @@ function clearAuthenticatedState() {
     currentResidentId = null;
     currentProfileName = null;
     persistedAuditLogIds = new Set();
-    state = {
+    if (typeof state !== 'undefined') state = {
         ...state,
         buildingName: '', managerName: '', managerPhone: '', buildingCity: '', buildingLatitude: null, buildingLongitude: null, defaultSubscription: 0,
         startingBalance: 0, floorCount: 0, apartmentsPerFloor: 0,
@@ -2614,7 +2614,7 @@ async function initSupabaseApp() {
         }
     });
     supabaseClient.auth.onAuthStateChange((event, session) => {
-        if (session?.access_token && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) setTimeout(() => syncServerClock(session.access_token), 0);
+        if (session?.access_token && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) setTimeout(() => { if (typeof syncServerClock === 'function') syncServerClock(session.access_token); }, 0);
         // نافذة الدخول بتملك الحالة: أي حدث بيوصل فيها — حتى SIGNED_OUT متأخر من جلسة قديمة،
         // أو SIGNED_IN من setSession نفسه — ميعملش أي تغيير في الجلسة ولا في العدّاد. الدخول
         // هو اللي بيقرر بعد ما يخلص، وأحداث ما بعد الدخول بتشتغل عادي.

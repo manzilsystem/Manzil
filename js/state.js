@@ -1001,8 +1001,13 @@ async function syncServerClock(accessToken) {
         return false;
     }
 }
+// الحزمة بتتحمّل بعد DOMContentLoaded (js/shell-loader.js): لو الصفحة خلصت بنشغّل المؤقّت على طول.
+function startServerClockSync() { setInterval(() => syncServerClock(), 30 * 60 * 1000); }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('DOMContentLoaded', () => { setInterval(() => syncServerClock(), 30 * 60 * 1000); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startServerClockSync, { once: true });
+    else if (document.readyState === 'interactive' || document.readyState === 'complete') startServerClockSync();
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncServerClock(); });
 }
 
@@ -1024,12 +1029,14 @@ function refreshOnCairoDayChange() {
     if (typeof renderAll === 'function') renderAll();
     return true;
 }
+function startCairoDayWatch() {
+    refreshOnCairoDayChange();
+    setInterval(refreshOnCairoDayChange, 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshOnCairoDayChange(); });
+}
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('DOMContentLoaded', () => {
-        refreshOnCairoDayChange();
-        setInterval(refreshOnCairoDayChange, 60 * 1000);
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshOnCairoDayChange(); });
-    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startCairoDayWatch, { once: true });
+    else if (document.readyState === 'interactive' || document.readyState === 'complete') startCairoDayWatch();
 }
 
 function getCurrentMonth() { const d = appNow(); return `${monthsNames[d.getMonth()]} ${d.getFullYear()}`; }
@@ -2798,9 +2805,11 @@ function manzilPreloadReports() {
     if (typeof setTimeout === 'function') setTimeout(run, 4000);
 }
 
+function startPostLoadWork() {
+    buildArDates();
+    manzilPreloadReports();
+}
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('DOMContentLoaded', () => {
-        buildArDates();
-        manzilPreloadReports();
-    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startPostLoadWork, { once: true });
+    else if (document.readyState === 'interactive' || document.readyState === 'complete') startPostLoadWork();
 }

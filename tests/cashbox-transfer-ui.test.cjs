@@ -516,7 +516,8 @@ test('cashbox summary refresh does not apply a response after the active buildin
 test('cashbox summary loader validates server data before assigning global state', () => {
     const supabaseSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'supabase.js'), 'utf8');
     const validationAt = supabaseSource.indexOf("const cashboxSummary = currentUserRole === 'manager'");
-    const assignmentAt = supabaseSource.indexOf('    state = {', validationAt);
+    // التخصيص بقى محروس: if (typeof state !== 'undefined') state = { ... }
+    const assignmentAt = supabaseSource.indexOf('state = {', supabaseSource.indexOf("if (typeof state !== 'undefined') state = {", validationAt));
     assert.ok(validationAt >= 0 && assignmentAt > validationAt);
     assert.ok(supabaseSource.includes('cashAccountBalances: cashboxSummary.balances'));
     assert.ok(supabaseSource.includes('cashTransfers: cashboxSummary.transfers.map(mapCashTransfer)'));

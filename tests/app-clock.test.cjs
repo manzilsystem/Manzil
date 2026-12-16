@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 
 const state = fs.readFileSync(path.join(__dirname, '..', 'js', 'state.js'), 'utf8');
 const start = state.indexOf("const APP_TIME_ZONE");
-const end = state.indexOf("if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {\n    document.addEventListener('DOMContentLoaded', () => { setInterval");
+const end = state.indexOf("if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {\n    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startServerClockSync");
 assert.ok(start > 0 && end > start, 'clock helpers found in js/state.js');
 const clockSource = state.slice(start, end);
 const monthStart = state.indexOf('function getCurrentMonth()');
