@@ -1403,7 +1403,7 @@ function validateResidentRequiredFields() {
     return validateResidentPhoneFields(false);
 }
 
-const RESIDENT_PHONE_HINT = 'اكتب رقمًا مصريًا (01012345678) أو دوليًا يبدأ بـ +';
+const RESIDENT_PHONE_HINT = 'اكتب رقمًا مصريًا (01012345678) أو دوليًا بكود الدولة (+966562913998)';
 
 /** رقم قديم محفوظ بلا تغيير لا يمنع تعديل باقي بيانات الشقة. */
 function isUnchangedResidentPhone(fieldId, value) {

@@ -90,6 +90,13 @@ function analyzePhone(input) {
         if (/^1\d+$/.test(v) && v.length <= 10) return egyptian(v);
         if (/^20\d{10}$/.test(v)) return egyptian(v.slice(2));
         if (/^0/.test(v)) return fail('noCountry');
+        // رقم دولي مكتوب بكود الدولة بدون + (زي 966562913998). أقل طول مقبول 11 رقمًا
+        // عشان رقم محلي من غير كود الدولة ما يتقريش غلط كرقم دولة تانية.
+        if (v.length >= 11 && v.length <= 15) {
+            if (v.slice(0, 2) === '20') return egyptian(v.slice(2));
+            const known = [1, 2, 3].some(n => PHONE_CALLING_CODES.has(v.slice(0, n)));
+            return { ok: true, e164: '+' + v, reason: '', warning: known ? '' : 'unknownCode' };
+        }
         return fail('noCountry');
     }
     const digits = v.slice(1);
@@ -109,7 +116,7 @@ const PHONE_REASON_TEXT = {
     long: 'الرقم أطول من المطلوب',
     egPrefix: 'الرقم المصري لازم يبدأ بـ 010 أو 011 أو 012 أو 015',
     redundantZero: 'بعد +20 احذف الصفر (مثال +201012345678)',
-    noCountry: 'الرقم الدولي لازم يبدأ بـ + ثم كود الدولة',
+    noCountry: 'اكتب الرقم بكود الدولة، مثال: +966562913998 أو 01012345678',
     badCode: 'كود الدولة بعد + لا يبدأ بصفر'
 };
 
