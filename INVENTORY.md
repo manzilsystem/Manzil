@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 22:23 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 22:35 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -15,13 +15,13 @@
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 36/37 خلصت.
+- فحوصات main نفسه: 38/39 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1797 perf(auth) مرحلة ٤: قواعد شاشة الدخول الحرجة في الملف الحرج: فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1).
+- #1797 perf(auth) مرحلة ٤: قواعد شاشة الدخول الحرجة في الملف الحرج: فحص فاشل: security-isolation، postgres-integration.
 - نشر فشل: Deploy Pages على c11bdd6a (16/12 18:31).
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
@@ -48,7 +48,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1797](https://github.com/manzilsystem/Manzil/pull/1797) | perf(auth) مرحلة ٤: قواعد شاشة الدخول الحرجة في الملف الحرج | 547f8d25 | 17/19، فاشل 2، شغال 0 | blocked | فحص فاشل: Chromium smoke and settings flows (4)، Chromium smoke and settings flows (1) |
+| [#1797](https://github.com/manzilsystem/Manzil/pull/1797) | perf(auth) مرحلة ٤: قواعد شاشة الدخول الحرجة في الملف الحرج | 5bca4b54 | 17/19، فاشل 2، شغال 0 | unstable | فحص فاشل: security-isolation، postgres-integration |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -84,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 40116f7e (16/12 20:59)، فحوصات 36/37 خضر
+- main: 40116f7e (16/12 20:59)، فحوصات 38/39 خضر
 - آخر نشر ناجح على Pages: كوميت 40116f7e (16/12 21:15)
 - Deploy Pages 40116f7e: completed/success (16/12 20:59)
 - Deploy Pages 6dd4ce64: completed/success (16/12 20:08)
