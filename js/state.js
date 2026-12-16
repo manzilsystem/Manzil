@@ -1772,7 +1772,8 @@ function residentBillingStatusNote(resident, now = appNow()) {
     // The reason is manager-only; an owner's portal never gets it (see resident_billing_status_details).
     const showReason = typeof currentUserRole === 'undefined' || currentUserRole === 'manager';
     const since = `معلّقة من ${monthKeyToLabel(status.sinceMonth)}`;
-    const until = status.reviewMonth ? ` حتى ${monthKeyToLabel(status.reviewMonth)}` : '';
+    // سطر الرجوع زي عمود «الرجوع» في قايمة الشقق المعلّقة: تاريخ لو محدد، و«مفتوح» لو لسه.
+    const until = status.reviewMonth ? ` حتى ${monthKeyToLabel(status.reviewMonth)}` : ' · الرجوع: مفتوح';
     return `${since}${until}${showReason ? ` · ${RESIDENT_SUSPEND_REASONS[status.reason]}` : ''}`;
 }
 

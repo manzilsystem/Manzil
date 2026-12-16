@@ -278,9 +278,10 @@ test('an open suspension has no end date and keeps the apartment out of billing 
     // الشهر اللي قبل التعليق بس هو اللي عليه مستحق.
     assert.deepEqual(Array.from(app.calculateCumulativeDebt('r1').unpaidMonths), ['يناير 2024']);
     app.setRole('manager');
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 · فاضية');
+    // من غير ميعاد رجوع، سطر الكارت بيقول «الرجوع: مفتوح» زي عمود «الرجوع» في القايمة.
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 · الرجوع: مفتوح · فاضية');
     app.setRole('owner');
-    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024');
+    assert.equal(app.residentBillingStatusNote(apt), 'معلّقة من فبراير 2024 · الرجوع: مفتوح');
 });
 
 test('bringing an apartment back closes the period at the return month and never bills a suspended month', () => {
