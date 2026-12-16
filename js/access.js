@@ -326,7 +326,7 @@ function buildReceiptDocumentBody(receipt, resident, source = 'owner') {
         td.closing { padding:0; border:0; white-space:normal; text-align:inherit; }
         tr.status td { padding:8px 10px; white-space:normal; } tr.status-head td { padding-top:22px; } tr.status-head { color:var(--receipt-doc-muted); background:var(--receipt-doc-head-surface); font-weight:700; } .srow { display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:8px; font-size:12px; }
         @media(max-width:480px) { body { padding:10px; } .receipt { padding:16px; } h1 { font-size:18px; } .grid { gap:8px; } .field { padding:9px; } th,td { padding:10px 6px; } }
-        @page { margin:10mm; }
+        @page { size:A4; margin:10mm; }
         @media print {
             body { padding:0; background:var(--receipt-doc-surface); } .receipt { max-width:none; border:0; border-radius:0; padding:0; } .actions { display:none; }
             thead { display:table-header-group; } tfoot { display:table-footer-group; }
