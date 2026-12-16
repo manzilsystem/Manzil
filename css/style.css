@@ -892,15 +892,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-tools { display: flex; align-items: center; gap: var(--space-55); }
 .report-index-search {
     display: flex; align-items: center; gap: var(--space-55); min-height: 2.75rem; min-width: min(22rem, 100%);
-    padding: var(--space-55) var(--space-75); border: 1px solid var(--border-color);
-    border-radius: var(--radius-70); background: var(--bg-input); color: var(--text-muted);
+    padding: var(--ds-space-2) var(--ds-space-3); border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-field); background: var(--ds-surface-2); color: var(--ds-text-3);
 }
-.report-index-search input { flex: 1; min-width: 0; padding-block: var(--space-65); margin-block: calc(var(--space-55) * -1); border: 0; background: transparent; color: var(--text-main); font-size: var(--font-72); }
+.report-index-search input { flex: 1; min-width: 0; padding-block: var(--space-65); margin-block: calc(var(--space-55) * -1); border: 0; background: transparent; color: var(--ds-text); font-size: var(--ds-text-body); }
 .report-index-search input::placeholder { color: var(--text-muted); }
 .report-index-clear, .report-index-empty-clear {
-    padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: 1px solid var(--border-color);
-    border-radius: var(--radius-none); background: transparent; color: var(--text-muted);
-    font-size: var(--font-65); font-weight: var(--weight-700); cursor: pointer;
+    padding: var(--space-none) var(--space-none) var(--space-15); border: 0; border-bottom: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--radius-none); background: transparent; color: var(--ds-text-3);
+    font-size: var(--ds-text-label); font-weight: var(--weight-800); cursor: pointer;
     transition: color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard);
 }
 .report-index-clear:hover, .report-index-empty-clear:hover { border-color: var(--accent-color); color: var(--c-primary-ink); }
@@ -953,15 +953,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .report-index-group { display: flex; flex-direction: column; gap: var(--space-65); }
 .report-index-group[hidden] { display: none; }
 .report-index-group-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-55); }
-.report-index-group-head h3 { color: var(--text-main); font-size: var(--font-90); font-weight: var(--weight-800); line-height: var(--leading-140); }
-.report-index-group-head p { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-170); }
+.report-index-group-head h3 { color: var(--ds-text); font-size: var(--ds-text-body-lg); font-weight: var(--weight-800); line-height: var(--leading-140); }
+.report-index-group-head p { color: var(--ds-text-3); font-size: var(--font-70); line-height: var(--leading-170); }
 .report-index-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-65); }
 .report-index-item {
     position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: "icon copy" "icon state"; align-content: start; gap: var(--space-25) var(--space-65);
-    width: 100%; padding: var(--space-90); border: 1px solid var(--border-color);
-    border-radius: var(--radius-90); background: color-mix(in srgb, var(--bg-card) 84%, transparent);
-    color: var(--text-main); text-align: start; overflow: hidden;
+    width: 100%; padding: var(--ds-space-4); border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-card-fixed); background: color-mix(in srgb, var(--ds-surface) 84%, transparent);
+    color: var(--ds-text); text-align: start; overflow: hidden;
     transition: color var(--motion-160) var(--ease-standard), background-color var(--motion-160) var(--ease-standard), border-color var(--motion-160) var(--ease-standard);
 }
 .report-index-item::before {
@@ -969,27 +969,27 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     inline-size: 2.5rem; block-size: 2px; background: var(--report-tone-line);
 }
 .report-index-item:hover { color: var(--text-main); background: color-mix(in srgb, var(--bg-input) 62%, transparent); }
-.report-index-item.is-active { border-color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 7%, transparent); }
+.report-index-item.is-active { border-color: var(--ds-primary-line); background: color-mix(in srgb, var(--ds-primary) 7%, transparent); }
 .report-index-item:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .report-index-item[hidden], .report-index-item.hidden { display: none; }
 .report-index-icon {
     grid-area: icon; display: inline-flex; align-items: center; justify-content: center;
-    inline-size: 2.4rem; block-size: 2.4rem; border: 1px solid var(--border-color);
-    border-radius: var(--radius-70); background: color-mix(in srgb, var(--report-tone-soft) 65%, var(--bg-input));
-    color: var(--text-main); font-size: var(--font-105);
+    inline-size: 2.4rem; block-size: 2.4rem; border: var(--ds-border-1) solid var(--ds-line);
+    border-radius: var(--ds-radius-control); background: color-mix(in srgb, var(--report-tone-soft) 65%, var(--ds-surface-2));
+    color: var(--ds-text); font-size: var(--font-105);
 }
 .report-index-copy { grid-area: copy; display: flex; flex-direction: column; gap: var(--space-55); min-width: 0; }
 .report-card-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-50); }
-.report-index-copy b { color: inherit; font-size: var(--font-82); font-weight: var(--weight-800); line-height: var(--leading-140); white-space: normal; }
+.report-index-copy b { color: inherit; font-size: var(--ds-text-label); font-weight: var(--weight-800); line-height: var(--leading-140); white-space: normal; }
 .report-index-badge {
-    padding: var(--space-15) var(--space-55); border: 1px solid var(--border-color); border-radius: var(--radius-pill);
-    background: var(--bg-input); color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700);
+    padding: var(--space-15) var(--space-55); border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-chip);
+    background: var(--ds-surface-2); color: var(--ds-text-3); font-size: var(--font-60); font-weight: var(--weight-800);
 }
-.report-index-copy small { color: var(--text-muted); font-size: var(--font-70); line-height: var(--leading-170); white-space: normal; }
-.report-index-open { display: inline-flex; align-items: center; gap: var(--space-35); color: var(--c-primary-ink); font-size: var(--font-65); font-weight: var(--weight-700); }
+.report-index-copy small { color: var(--ds-text-3); font-size: var(--font-70); line-height: var(--leading-170); white-space: normal; }
+.report-index-open { display: inline-flex; align-items: center; gap: var(--ds-space-1); color: var(--c-primary-ink); font-size: var(--font-65); font-weight: var(--weight-800); }
 .report-index-state {
-    grid-area: state; justify-self: start; display: inline-flex; align-items: center; gap: var(--space-35);
-    color: var(--text-muted); font-size: var(--font-60); font-weight: var(--weight-700); white-space: nowrap;
+    grid-area: state; justify-self: start; display: inline-flex; align-items: center; gap: var(--ds-space-1);
+    color: var(--ds-text-3); font-size: var(--font-60); font-weight: var(--weight-800); white-space: nowrap;
 }
 .report-index-state::before { content: ""; inline-size: .4rem; block-size: .4rem; border-radius: var(--radius-circle); background: var(--text-muted); }
 .report-index-item.is-ready .report-index-state { color: var(--state-success); }
@@ -5821,7 +5821,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .report-index-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-70); }
     /* Wide screens: three columns keep the rows even (٤ أعمدة كانت تسيب كارت وحيد في آخر المجموعة). */
     @media (min-width: 1280px) { .report-index-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    .report-index-item { padding: var(--space-85); border-radius: var(--radius-95); box-shadow: none; }
+    .report-index-item { padding: var(--ds-space-3); border-radius: var(--ds-radius-card-fixed); box-shadow: none; }
     .report-index-item .report-index-open { display: none; }
     .report-index-copy { gap: var(--space-30); }
     .report-index-badge { display: none; }
@@ -5866,7 +5866,7 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .report-index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-45); }
     .report-index-item {
         display: flex; flex-direction: column; align-items: flex-start;
-        gap: var(--space-15) var(--space-55); min-height: 7rem; padding: var(--space-65);
+        gap: var(--space-15) var(--space-55); min-height: 7rem; padding: var(--ds-space-3);
     }
     .report-index-icon { inline-size: 2rem; block-size: 2rem; font-size: var(--font-90); }
     .report-index-copy { gap: var(--space-15); }
@@ -8094,11 +8094,11 @@ body.owner-mode .header-sync-dot { display: none; }
 .report-print-tools { display: flex; align-items: center; gap: var(--space-50); flex-wrap: wrap; }
 @media (max-width: 640px) {
     .report-print-toggle {
-        display: inline-flex; align-items: center; justify-content: center; gap: var(--space-35);
-        min-height: 2.75rem; padding-inline: var(--space-70);
-        border: 1px solid var(--border-color); border-radius: var(--radius-pill);
-        background: var(--bg-input); color: var(--text-main);
-        font-size: var(--font-75); font-weight: var(--weight-700);
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-2);
+        min-height: var(--ds-control-h-lg); padding-inline: var(--ds-space-4);
+        border: var(--ds-border-1) solid var(--ds-line); border-radius: var(--ds-radius-control);
+        background: var(--ds-surface-2); color: var(--ds-text);
+        font-size: var(--ds-text-label); font-weight: var(--weight-800);
     }
     .report-print-tools { display: none; }
     .report-print-tools.is-open { display: flex; flex-direction: column; align-items: stretch; }
@@ -8464,7 +8464,7 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
     #tab-reports .report-index-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-50); }
     #tab-reports .report-index-item {
         display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start;
-        gap: var(--space-55); min-height: var(--space-none); padding: var(--space-65);
+        gap: var(--space-55); min-height: var(--space-none); padding: var(--ds-space-3);
     }
     #tab-reports .report-index-icon { inline-size: 2.25rem; block-size: 2.25rem; }
     /* سطر الوصف بيلتف كامل زي الديسكتوب — مفيش قصّ (قرار مراجعة سابق). */
