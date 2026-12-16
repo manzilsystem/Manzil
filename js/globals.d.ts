@@ -2,12 +2,8 @@
 
 declare function paymentNoteForDisplay(note: unknown): string;
 declare function readUiPrefs(): { theme?: string; assistantIntroSeen?: Record<string, boolean>; [key: string]: unknown };
-// سطر الإصدار وختم التثبيت في js/release-line.js (سلسلة الإقلاع): js/settings.js بيستخدمهم.
-declare const RELEASE_LINE_FORMAT: Intl.DateTimeFormat;
-declare function currentReleaseId(): string;
-declare function currentVersionLabel(): string;
-declare function readReleaseStamp(): { release?: string; installedAt?: string } | null;
-declare function stampCurrentRelease(now?: Date): { release?: string; installedAt?: string } | null;
+// سطر الإصدار وختم التثبيت: js/release-line.js بقى داخل tsconfig include، فتعريفاته
+// بتوصل لـjs/settings.js من الملف نفسه — مفيش داعي لإعلانات مكررة هنا.
 declare function writeUiPrefs(patch: Record<string, unknown>): void;
 // Extended gradually as more modules move under TypeScript checking.
 
