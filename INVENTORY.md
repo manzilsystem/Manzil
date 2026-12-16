@@ -2,20 +2,21 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 11:00 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 11:02 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1546 PR مدموجة على main كلها، منها 66 في آخر ٢٤ ساعة (محسوبة من آخر 93 دمج مقروءين من GitHub).
-- آخر دمج: #1782 review_needed: أقدم بلاغ بالتفصيل + عدّاد قرارات الملاك المستنية على تاب التقارير (16/12 11:00).
-- الموقع بيقدم النسخة 1.4.2 (manzil-c45fd59526) من الكوميت 0bf47873 وآخر main هو c256d9c1، يعني النشر لسه وراه.
+- 1547 PR مدموجة على main كلها، منها 67 في آخر ٢٤ ساعة (محسوبة من آخر 93 دمج مقروءين من GitHub).
+- آخر دمج: #1783 fix(ds): مصروفات + كابشن الكارت الإحصائي على سلّم الديزاين سيستم (16/12 11:02).
+- الموقع بيقدم النسخة 1.4.2 (manzil-c45fd59526) من الكوميت 0bf47873 وآخر main هو dcc85c60، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1783 fix(ds): مصروفات + كابشن الكارت الإحصائي على سلّم الديزاين سيستم: فحوصات شغالة: 17/18 خلصت.
+- مفيش PR فحوصاتها شغالة دلوقتي.
+- نشر شغال: Deploy Pages على dcc85c60 (بيتنفذ من 16/12 11:02).
 - نشر شغال: Deploy Pages على c256d9c1 (بيتنفذ من 16/12 11:00).
-- فحوصات main نفسه: 3/20 خلصت.
+- فحوصات main نفسه: 5/17 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: فحص فاشل: Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3)، state-tests، Node regression tests.
@@ -30,7 +31,7 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (c256d9c1) لحد ما يبقى هو اللي على الموقع.
+- نشر main (dcc85c60) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -45,16 +46,16 @@
 | [#1680](https://github.com/manzilsystem/Manzil/pull/1680) | chore(deps): bump actions/setup-node from 4 to 7 | 8bb955f1 | 17/17، فاشل 0، شغال 0 | unknown | الفحوصات 17/17 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1681](https://github.com/manzilsystem/Manzil/pull/1681) | build(deps): bump actions/checkout from 4 to 7 | 38060fa9 | 15/15، فاشل 0، شغال 0 | unknown | الفحوصات 15/15 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1682](https://github.com/manzilsystem/Manzil/pull/1682) | chore(deps): bump actions/deploy-pages from 4 to 5 | c442a79d | 13/13، فاشل 0، شغال 0 | unknown | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | unknown | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | unknown | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | unknown | العنوان أو الـlabel بيقول مش للدمج |
-| [#1783](https://github.com/manzilsystem/Manzil/pull/1783) | fix(ds): مصروفات + كابشن الكارت الإحصائي على سلّم الديزاين سيستم | 902464ce | 17/18، فاشل 0، شغال 1 | unknown | فحوصات شغالة: 17/18 خلصت |
+| [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
 
 | PR | العنوان | وقت الدمج |
 |---|---|---|
+| [#1783](https://github.com/manzilsystem/Manzil/pull/1783) | fix(ds): مصروفات + كابشن الكارت الإحصائي على سلّم الديزاين سيستم | 16/12 11:02 |
 | [#1782](https://github.com/manzilsystem/Manzil/pull/1782) | review_needed: أقدم بلاغ بالتفصيل + عدّاد قرارات الملاك المستنية على تاب التقارير | 16/12 11:00 |
 | [#1781](https://github.com/manzilsystem/Manzil/pull/1781) | fix(ds): تحصيلات — أنصاف الأقطار والخط على سلّم الديزاين سيستم | 16/12 10:39 |
 | [#1780](https://github.com/manzilsystem/Manzil/pull/1780) | fix(ds): نصف قطر لوحة الإشعارات على الديزاين سيستم | 16/12 10:22 |
@@ -79,18 +80,17 @@
 | [#1758](https://github.com/manzilsystem/Manzil/pull/1758) | fix(reports): close the KPI grid so the last row has no empty slot | 16/12 02:23 |
 | [#1757](https://github.com/manzilsystem/Manzil/pull/1757) | fix(residents): إرجاع شقة معلّقة في نفس شهر التعليق + رسالة الحفظ بتقول السبب | 16/12 02:14 |
 | [#1756](https://github.com/manzilsystem/Manzil/pull/1756) | feat(residents): تعليق شقة مفتوح من غير تاريخ رجوع + قايمة الشقق المعلّقة | 16/12 01:38 |
-| [#1755](https://github.com/manzilsystem/Manzil/pull/1755) | fix(expenses): keep the receipt icon in the expense modal title | 16/12 01:33 |
 
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: c256d9c1 (16/12 11:00)، فحوصات 3/20 خضر
+- main: dcc85c60 (16/12 11:02)، فحوصات 5/17 خضر
 - آخر نشر ناجح على Pages: كوميت 0bf47873 (16/12 10:54)
+- Deploy Pages dcc85c60: pending (16/12 11:02)
 - Deploy Pages c256d9c1: in_progress (16/12 11:00)
 - Deploy Pages 0bf47873: completed/success (16/12 10:39)
 - Deploy Pages 2a82ce05: completed/success (16/12 10:22)
 - Deploy Pages a5ae7ec9: completed/success (16/12 09:38)
-- Deploy Pages dfee5a7c: completed/success (16/12 09:04)
 - version.json على الموقع: version=1.4.2، release=manzil-c45fd59526
 
 ### ميجريشنز الإنتاج
