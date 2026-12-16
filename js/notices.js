@@ -330,7 +330,7 @@ function sendWhatsAppReminder(residentId) {
         name: resident.name || 'بكم',
         building: state.buildingName || 'العمارة',
         apartment: toArabicDigitsMessage(resident.apartmentNumber || '—'),
-        month: getCurrentMonth(),
+        month: messageMonthLabel(getCurrentMonth()),
         amount: fmtNumMessage(debt.totalDebt),
         count: fmtNumMessage(debt.count),
         count_label: arrearsMessageCountLabel(resident, debt.unpaidMonthDetails, debt.count),
@@ -362,13 +362,27 @@ function arrearsMonthsCountLabel(count) {
  * the oldest one ("33 شهر، أقدمها يناير 2024"). Never claims a range, because a resident can
  * pay one month in the middle and leave older ones open.
  */
+/**
+ * الشهر جوه رسالة واتساب: اسم الشهر عربي والأرقام عربية-هندية، زي باقي شاشات التطبيق.
+ * المخزّن YYYY-MM بيتحول لاسم شهر، وأي نص حر بيتسيب زي ما هو بأرقام عربية.
+ */
+function messageMonthLabel(value) {
+    const raw = String(value ?? '').trim();
+    if (!raw) return '';
+    const label = /^[0-9]{4}-(0[1-9]|1[0-2])$/.test(raw) && typeof monthKeyToLabel === 'function'
+        ? monthKeyToLabel(raw)
+        : raw;
+    return typeof toArabicDigitsMessage === 'function' ? toArabicDigitsMessage(label) : label;
+}
+
 function arrearsMonthsMessageLabel(months) {
     const list = (Array.isArray(months) ? months : [])
         .map(month => String((month && typeof month === 'object' ? month.month : month) || '').trim())
         .filter(Boolean);
-    if (list.length <= ARREARS_MONTHS_IN_MESSAGE) return list.join('، ');
+    const labels = list.map(month => messageMonthLabel(month));
+    if (labels.length <= ARREARS_MONTHS_IN_MESSAGE) return labels.join('، ');
     // The count already sits in the amount line, so this only names the oldest month.
-    return 'أقدمها ' + list[0];
+    return 'أقدمها ' + labels[0];
 }
 
 /** "دفعة جزئية، دفعتين جزئيتين، 3 دفعات جزئية" — months where something was paid but the month is still short. */
@@ -413,7 +427,7 @@ function buildArrearsReminderMessage(item) {
         name: resident.name || 'بكم',
         building: state.buildingName || 'العمارة',
         apartment: toArabicDigitsMessage(resident.apartmentNumber || '—'),
-        month: getCurrentMonth(),
+        month: messageMonthLabel(getCurrentMonth()),
         amount: fmtNumMessage(item.totalDebt),
         count: fmtNumMessage(item.count),
         count_label: arrearsMessageCountLabel(resident, item.unpaidMonths, item.count),
