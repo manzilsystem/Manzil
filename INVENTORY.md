@@ -15,7 +15,7 @@
 **إيه اللي شغال**
 - #1761 fix(forms): رسالة خطأ ثابتة تحت الحقل في المصروف والتحصيل بنمط الـDS: فحوصات شغالة: 12/19 خلصت.
 - نشر شغال: Deploy Pages على aabde302 (بيتنفذ من 16/12 02:55).
-- فحوصات main نفسه: 18/21 خلصت.
+- فحوصات main نفسه: 20/22 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -83,7 +83,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: aabde302 (16/12 02:55)، فحوصات 18/21 خضر
+- main: aabde302 (16/12 02:55)، فحوصات 20/22 خضر
 - آخر نشر ناجح على Pages: كوميت 7af2cb57 (16/12 02:40)
 - Deploy Pages aabde302: in_progress (16/12 02:55)
 - Deploy Pages 7af2cb57: completed/success (16/12 02:23)
