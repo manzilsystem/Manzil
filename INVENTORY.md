@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 16/12 10:52 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 16/12 10:53 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,10 +13,10 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1782 review_needed: أقدم بلاغ بالتفصيل + عدّاد قرارات الملاك المستنية على تاب التقارير: فحوصات شغالة: 14/20 خلصت.
+- #1782 review_needed: أقدم بلاغ بالتفصيل + عدّاد قرارات الملاك المستنية على تاب التقارير: فحوصات شغالة: 15/20 خلصت.
 - #1783 fix(ds): مصروفات + كابشن الكارت الإحصائي على سلّم الديزاين سيستم: فحوصات شغالة: 12/18 خلصت.
 - نشر شغال: Deploy Pages على 0bf47873 (بيتنفذ من 16/12 10:39).
-- فحوصات main نفسه: 21/23 خلصت.
+- فحوصات main نفسه: 22/24 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -48,7 +48,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | clean | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1782](https://github.com/manzilsystem/Manzil/pull/1782) | review_needed: أقدم بلاغ بالتفصيل + عدّاد قرارات الملاك المستنية على تاب التقارير | cf037217 | 14/20، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 14/20 خلصت |
+| [#1782](https://github.com/manzilsystem/Manzil/pull/1782) | review_needed: أقدم بلاغ بالتفصيل + عدّاد قرارات الملاك المستنية على تاب التقارير | cf037217 | 15/20، فاشل 0، شغال 5 | blocked | فحوصات شغالة: 15/20 خلصت |
 | [#1783](https://github.com/manzilsystem/Manzil/pull/1783) | fix(ds): مصروفات + كابشن الكارت الإحصائي على سلّم الديزاين سيستم | 902464ce | 12/18، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 12/18 خلصت |
 
 ### آخر الدمجات
@@ -85,7 +85,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 0bf47873 (16/12 10:39)، فحوصات 21/23 خضر
+- main: 0bf47873 (16/12 10:39)، فحوصات 22/24 خضر
 - آخر نشر ناجح على Pages: كوميت 2a82ce05 (16/12 10:35)
 - Deploy Pages 0bf47873: in_progress (16/12 10:39)
 - Deploy Pages 2a82ce05: completed/success (16/12 10:22)
