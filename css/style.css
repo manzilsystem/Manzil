@@ -6009,6 +6009,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     .sheet-kpi thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .sheet-kpi tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-50); }
     .sheet-kpi tbody td.report-stat { display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-65); border: 1px solid var(--border-color) !important; border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 55%, transparent); text-align: center; }
+    /* الخانة اللي بتاخد العرض الباقي محتواها بيتوسّط ككتلة واحدة (الاسم فوق والقيمة تحته). */
+    .sheet-kpi tbody td.report-stat.is-kpi-fill { align-items: center; }
     .sheet-kpi tbody td.report-stat::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-70); font-weight: var(--weight-700); }
 }
 /* Toolbars that wrap their fields in one box (arrears) span the whole row of the filter grid */
@@ -6680,6 +6682,7 @@ footer#appCopyright .copyright-divider img { width: 1.125rem; height: 1.125rem; 
     #tab-reports .report-stats .sheet-kpi tbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-50); width: 100%; }
     #tab-reports .report-stats .sheet-kpi tbody tr { display: contents; }
     #tab-reports .report-stats .sheet-kpi td.report-stat { display: flex; flex-direction: column; gap: var(--space-30); padding: var(--space-65) var(--space-50); border: 1px solid var(--border-color); border-radius: var(--radius-85); background: color-mix(in srgb, var(--bg-input) 40%, transparent); font-size: var(--font-90); white-space: normal; text-align: center; }
+    #tab-reports .report-stats .sheet-kpi td.report-stat.is-kpi-fill { align-items: center; }
     #tab-reports .report-stats .sheet-kpi td.report-stat::before { content: attr(data-label); color: var(--text-muted); font-size: var(--font-65); font-weight: var(--weight-600); }
 }
 

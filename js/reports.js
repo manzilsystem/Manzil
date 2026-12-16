@@ -5029,12 +5029,40 @@ function syncReportScrollHints(root) {
     });
 }
 
+/* شريط المؤشرات على الموبايل والتابلت شبكة، وعدد الأعمدة بيتغيّر مع عرض الشاشة.
+   لو آخر صف ناقص، آخر خانة بتاخد العرض الباقي كله (span) فالجدول يقفل من غير فجوة،
+   وباقي الخانات بتفضل بنفس مقاسها. على الديسكتوب الجدول عادي فمفيش حاجة تتعمل. */
+function syncKpiLastRow() {
+    document.querySelectorAll('.sheet-kpi tbody').forEach(tbody => {
+        const cells = /** @type {HTMLElement[]} */ (Array.from(tbody.querySelectorAll('td.report-stat')));
+        if (!cells.length) return;
+        cells.forEach(cell => { cell.style.gridColumn = ''; cell.classList.remove('is-kpi-fill'); });
+        const last = cells[cells.length - 1];
+        let grid = last.parentElement;
+        let columns = 0;
+        while (grid && grid !== document.body) {
+            const style = getComputedStyle(grid);
+            if (style.display === 'grid') {
+                columns = style.gridTemplateColumns.split(' ').filter(Boolean).length;
+                break;
+            }
+            grid = grid.parentElement;
+        }
+        if (!columns) return;
+        const remainder = cells.length % columns;
+        if (!remainder) return;
+        last.style.gridColumn = 'span ' + (columns - remainder + 1);
+        // الخانة العريضة محتواها بيتوسّط ككتلة واحدة، مش يتفرّق على الطرفين.
+        last.classList.add('is-kpi-fill');
+    });
+}
+
 function initReportScrollHints() {
     if (typeof MutationObserver !== 'function') return;
     let timer = null;
     const schedule = () => {
         if (timer) clearTimeout(timer);
-        timer = setTimeout(() => { timer = null; syncReportScrollHints(); }, 200);
+        timer = setTimeout(() => { timer = null; syncReportScrollHints(); syncKpiLastRow(); }, 200);
     };
     const area = document.getElementById('printableArea') || document.body;
     new MutationObserver(schedule).observe(area, { childList: true, subtree: true });
