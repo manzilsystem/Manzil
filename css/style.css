@@ -5765,6 +5765,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     box-shadow: var(--shadow-dropdown);
 }
 .manager-notification-row { padding: var(--space-55) var(--space-30); border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); }
+/* نصف قطر اللوحة من الديزاين سيستم (app-card بتحط ١٥٫٢px وبتغلب القاعدة العامة). */
+#managerNotificationsMenu { border-radius: var(--ds-radius-card-fixed); }
 .manager-notification-row:last-child { border-bottom: 0; }
 .manager-notification-row.is-read { opacity: var(--opacity-65); }
 /* Arabic leading: Tailwind's text-xs ships a 1rem line-height on a .75rem font

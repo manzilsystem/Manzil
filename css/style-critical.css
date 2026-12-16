@@ -831,6 +831,11 @@ body nav[aria-label="التنقل الرئيسي"]{ padding-inline: var(--space-
     --wa-panel: #efeae2;
     --wa-composer: #f0f2f5;
 }
+[data-theme="dark"] #assistantModal{
+    --wa-user: color-mix(in srgb, var(--ds-primary) 30%, var(--ds-surface-2));
+    --wa-panel: var(--ds-bg);
+    --wa-composer: var(--ds-surface);
+}
 .text-emerald-300, .text-emerald-400, .text-emerald-500, .text-green-400{ color: var(--c-income) !important; }
 .text-rose-300, .text-rose-400, .text-rose-500, .text-red-400{ color: var(--c-expense) !important; }
 .text-amber-300, .text-amber-400{ color: var(--c-due) !important; }
