@@ -1496,8 +1496,12 @@ function renderOwnerPortal() {
         ? '<strong class="ow-ring-number is-clear">مفيش</strong>'
         : `<strong class="ow-ring-number" data-len="${String(fmtNum(totalDueNow)).replace(/[^0-9٠-٩]/g, '').length}">${fmtNum(totalDueNow)}</strong><span class="ow-ring-unit">ج.م</span>`;
     const sectionOpen = key => typeof isOwnerSectionOpen === 'function' && isOwnerSectionOpen(key);
-    // The owner's own phone, read from their profile row. Never a password, never another owner's data.
-    const ownerPhone = typeof currentProfilePhone === 'string' && currentProfilePhone.trim() ? currentProfilePhone.trim() : '—';
+    // رقم المالك: من صف البروفايل، ولو فاضي (حساب قديم أو بروفايل من غير رقم) من رقم الشقة
+    // المسجل عند المدير — نفس الرقم اللي المبنى شايله، والغرض من الخانة تأكيده. مش باسورد ومش رقم مالك تاني.
+    const residentPhone = typeof resident.phone === 'string' ? resident.phone.trim() : '';
+    const ownerPhone = (typeof currentProfilePhone === 'string' && currentProfilePhone.trim())
+        ? currentProfilePhone.trim()
+        : (residentPhone || '—');
     // Every ledger section is the same object: an icon chip, a name over its
     // one-line summary, and a round chevron that turns as the section opens.
     const sectionHead = (key, id, title, summary, icon) => `<h3 class="ow-sec-title"><button type="button" class="ow-sec-btn" id="${id}" aria-expanded="${sectionOpen(key)}" aria-controls="ow-panel-${key}" data-on="click" data-action="toggleOwnerSection" data-args='["${key}"]'><span class="ow-sec-ic" aria-hidden="true"><i class="fa-solid ${icon}"></i></span><span class="ow-sec-text"><span class="ow-sec-name">${title}</span><span class="ow-sec-sum">${summary}</span></span><span class="ow-sec-chev" aria-hidden="true"></span></button></h3>`;
