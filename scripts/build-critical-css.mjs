@@ -24,7 +24,9 @@ function serve() {
 
 // ترتيب الورق في الصفحة = ترتيب الشلال. الملف الحرج بيجمع من كل ورقة بتشارك في أول رسمة
 // لشاشة الدخول، بنفس ترتيبها، عشان القواعد المتأخرة تفضل هي اللي بتفوز زي ما هي في المتصفح.
-const CRITICAL_SHEETS = ['css/tailwind.css', 'css/style.css', 'css/ds-tokens.css', 'css/ds-components.css', 'css/login.css']
+// tailwind.css مش داخل الاستخراج: قواعده جوّه طبقات (@layer)، ونقلها للملف الحرج بيلغي الطبقات
+// فبتغلب style.css في الشاشات الداخلية. بيفضل ورق عادي في الإقلاع زي ما كان.
+const CRITICAL_SHEETS = ['css/style.css', 'css/ds-tokens.css', 'css/ds-components.css', 'css/login.css']
 const sheetRank = (url) => {
     const clean = String(url || '').replace(/\?.*$/, '').replace(/^.*?\/(css\/[^/]+)$/, '$1')
     const index = CRITICAL_SHEETS.indexOf(clean)
@@ -80,11 +82,19 @@ async function collect(browser, port, state, rules, sheets) {
                 splash.innerHTML = '<img class="app-splash-logo" alt=""><p class="app-splash-name">Manzil</p><div class="app-splash-bar"><span></span></div>';
                 document.body.prepend(splash);
                 const mark = (el) => { el.setAttribute('data-login-scope', '1'); for (const c of el.children) mark(c) }
+                // النطاق بالشجرة مش بالرؤية: شاشة الدخول فيها حاجات بتظهر عند الاستخدام (سطر الخطأ،
+                // لوحة المساعدة المفتوحة، حلقة التركيز) ولازم قواعدها تفضل في الملف الحرج.
+                // اللي بيتستبعد صراحة: أي عنصر جوه مودال تاني (أي id بينتهي بـModal غير pinLockModal)،
+                // وأي عنصر شفاف تقريبًا (opacity < 0.05) لأنه مش جزء من الشاشة اللي بتترسم.
+                const inOtherModal = (el) => {
+                    const modal = el.closest('[id$="Modal"]')
+                    return Boolean(modal && modal.id !== 'pinLockModal')
+                }
                 const walk = (el) => {
-                    const r = el.getBoundingClientRect()
+                    if (inOtherModal(el)) return
                     const cs = getComputedStyle(el)
                     if (cs.display === 'none' || cs.visibility === 'hidden') return
-                    if (!(r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth)) return
+                    if (Number(cs.opacity) < 0.05) return
                     el.setAttribute('data-login-scope', '1')
                     for (const c of el.children) walk(c)
                 }
@@ -101,10 +111,9 @@ async function collect(browser, port, state, rules, sheets) {
             }
             const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: '[data-login-scope]' })
             for (const id of nodeIds || []) if (!ids.includes(id)) ids.push(id)
-            // and every body-level element itself, so the rules that keep the app screens hidden travel with the login screen
-            const top = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: 'body > *' })
-            for (const id of top.nodeIds || []) if (!ids.includes(id)) ids.push(id)
-            console.error('DEBUG visible login elements=' + (nodeIds || []).length + ' body children=' + (top.nodeIds || []).length)
+            // مفيش إضافة عمياء لكل body > *: ده كان بيدخّل قواعد المودالات المخفية (التحصيل والساكن
+            // والمصروفات) في الملف الحرج فتغيّر شلال الشاشات الداخلية. اللي بيتجمع هو المرئي بس.
+            console.error('DEBUG visible login elements=' + (nodeIds || []).length)
         } catch (e) { console.error('DEBUG visible scope failed: ' + e.message) }
         if (scope) {
             try {
@@ -274,13 +283,7 @@ async function extract(port) {
             if (openMedia) chunks.push('}')
             return chunks.join('\n')
         }
-        // قواعد tailwind.css بتتنقل جوّه @layer utilities زي ما هي في ملفها الأصلي. من غير الطبقة
-        // دي بتفضل «غير متطبَّقة» فبتغلب قواعد style.css اللي كانت بتغلبها، والفرق بيبان في
-        // شاشات التطبيق الداخلية (زر «رجوع» في التحصيل اتحرك ٥٥ بكسل). الطبقة بترجّع الشلال زي ما كان.
-        const tailwindRules = sorted.filter((r) => r.rank === 0)
-        const otherRules = sorted.filter((r) => r.rank !== 0)
-        const tailwindCss = tailwindRules.length ? '@layer utilities{\n' + emit(tailwindRules) + '\n}' : ''
-        const rulesCss = [tailwindCss, emit(otherRules)].filter(Boolean).join('\n')
+        const rulesCss = emit(sorted)
         const keyframes = collectKeyframes(rulesCss)
         const css = keyframes ? rulesCss + '\n' + keyframes : rulesCss
         console.error('DEBUG states=' + STATES.length + ' sheets=' + sheets.size + ' rules=' + rules.size + ' keyframeBlocks=' + (keyframes ? keyframes.split('@keyframes').length - 1 : 0))

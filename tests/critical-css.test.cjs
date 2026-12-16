@@ -14,10 +14,9 @@ const prefs = read('js/ui-prefs.js');
 test('the critical stylesheet is generated, self-contained and small enough to pay for itself', () => {
     const size = Buffer.byteLength(critical, 'utf8');
     assert.ok(size > 0, 'css/style-critical.css is empty: run npm run build:index');
-    // السقف اتوسّع من 60,000 لـ100,000 بعد ما الملف الحرج بقى يجمع قواعد شاشة الدخول من كل أوراقها
-    // (tailwind + ds-tokens + ds-components + login.css) بدل style.css لوحده:
-    // 49,127 ← 93,361 بايت خام (حوالي +10 كيلو مضغوط في الصفحة) مقابل توفير 30 كيلو مضغوط
-    // من ٤ طلبات حاجبة، والمحصلة −218 مللي على أول لحظة كتابة (2,246 ← 2,028، ٣ تشغيلات).
+    // السقف اتوسّع من 60,000 لـ100,000 بعد ما الملف الحرج بقى يجمع قواعد شاشة الدخول من
+    // ds-tokens + ds-components + login.css + style.css بدل style.css لوحده (49,127 ← 63,805 بايت)
+    // مقابل توفير ٣ طلبات حاجبة، والمحصلة −218 مللي على أول لحظة كتابة (2,246 ← 2,028، ٣ تشغيلات).
     // السقف حارس ضد الانزلاق، مش ضد تحسين مقاس ومثبت.
     assert.ok(size < 100000, `css/style-critical.css is ${size} bytes, too big to be worth inlining`);
     assert.ok(!/@import/i.test(critical), 'the critical file must not pull in another stylesheet');
@@ -55,4 +54,14 @@ test('a swap failure still applies the stylesheet, so a broken load cannot leave
     assert.ok(/querySelectorAll\('link\[data-defer-media\]'\)/.test(prefs), 'the swap must target the deferral hook');
     assert.ok(/addEventListener\('error', apply\)/.test(prefs), 'a failed stylesheet must still be applied');
     assert.ok(/link\.media = 'all'/.test(prefs), 'the swap must set media to all');
+});
+
+test('the critical file carries the sign-in screen only, never another modal', () => {
+    // العيب اللي دخل مرة: قواعد مودالات مخفية (التحصيل/الساكن/المصروفات) اتجمعت في الملف الحرج
+    // فغيّرت الشلال على الشاشات الداخلية وزر «رجوع» اتحرك ٥٥ بكسل. الحارس ده يمنع رجوعه.
+    const otherModal = /#(residentModal|incomeModal|incomeEditModal|expenseModal|subscriptionRateModal)\b/;
+    assert.ok(!otherModal.test(critical), 'the critical file must not carry rules for app modals: ' + (critical.match(otherModal) || [''])[0]);
+    // :root واحد بس (التوكنز)، ولو زاد يبقى اتجمّع أكتر من مصدر بالغلط.
+    const roots = critical.match(/(^|[},])\s*:root\s*\{/g) || [];
+    assert.ok(roots.length <= 2, 'unexpected extra :root blocks in the critical file: ' + roots.length);
 });
