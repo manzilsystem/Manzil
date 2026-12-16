@@ -48,6 +48,10 @@ function hasStoredSupabaseSession() {
     } catch { /* التصفح الخاص بيرفض التخزين */ }
     return false;
 }
+/** الدور الحالي بأمان قبل ما js/state.js يوصل: الملف ده بيشتغل في الإقلاع، وstate.js في الحزمة المتأخرة. */
+function currentRole() {
+    return typeof currentUserRole === 'undefined' ? null : currentUserRole;
+}
 let activeSession = null;
 // رسالة تبقى ظاهرة على شاشة الدخول حتى لو جاء حدث SIGNED_OUT بعدها ومسح نص الرسالة.
 // صلاحية قصيرة: تُمسح بعد انقضاء المدة حتى لا تظهر رسالة قديمة عند خروج لاحق غير مرتبط.
@@ -590,13 +594,13 @@ function mapCashTransfer(row) {
 }
 
 async function refreshCashboxSummary() {
-    if (currentUserRole !== 'manager' || !activeBuildingId) return false;
+    if (currentRole() !== 'manager' || !activeBuildingId) return false;
     const buildingId = activeBuildingId;
     const { data, error } = await supabaseClient.rpc('get_cashbox_summary', {
         p_building_id: buildingId
     });
     if (error) throw error;
-    if (currentUserRole !== 'manager' || activeBuildingId !== buildingId) return false;
+    if (currentRole() !== 'manager' || activeBuildingId !== buildingId) return false;
 
     const summary = normalizeCashboxSummary(data);
     state.cashAccountBalances = summary.balances;
@@ -799,13 +803,13 @@ async function supabaseQueryAllById(table, columns = '*', pageSize = 1000) {
 }
 
 function assistantChatScopeKey() {
-    return currentUserRole === 'owner'
+    return currentRole() === 'owner'
         ? `owner-${String(typeof currentResidentId === 'string' ? currentResidentId : '')}`
         : 'manager';
 }
 
 function assistantChatResidentId() {
-    return currentUserRole === 'owner' && typeof currentResidentId === 'string' && currentResidentId
+    return currentRole() === 'owner' && typeof currentResidentId === 'string' && currentResidentId
         ? currentResidentId
         : null;
 }
@@ -943,10 +947,10 @@ let notificationsLoadError = null;
     لو مفيش لوحة مفتوحة مفيش حاجة تترسم — نفس عقد المسار القديم. */
 function renderNotificationsSurface() {
     if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
-    const id = currentUserRole === 'owner' ? 'ownerNotificationsMenu' : 'managerNotificationsMenu';
+    const id = currentRole() === 'owner' ? 'ownerNotificationsMenu' : 'managerNotificationsMenu';
     const menu = document.getElementById(id);
     if (!menu || menu.classList.contains('hidden')) return;
-    if (currentUserRole === 'owner') {
+    if (currentRole() === 'owner') {
         if (typeof renderOwnerNotificationsMenu === 'function') renderOwnerNotificationsMenu();
     } else if (typeof renderManagerNotifications === 'function') {
         renderManagerNotifications();
@@ -954,7 +958,7 @@ function renderNotificationsSurface() {
 }
 
 async function refreshNotificationsFromServer(options = {}) {
-    const role = currentUserRole;
+    const role = currentRole();
     if ((role !== 'owner' && role !== 'manager') || !activeSession?.user?.id || !activeBuildingId || !supabaseStateLoaded) return false;
     // مفيش طلب هيتعمل دلوقتي (أوفلاين أو الطلب الأخير لسه قريب): الحالة اللي عندنا
     // هي آخر حقيقة معروفة، فبنطلع من «بيتحمّل» بدل ما نعلّق الواجهة عليه.
@@ -977,7 +981,7 @@ async function refreshNotificationsFromServer(options = {}) {
         const { data, error } = await query.order('created_at', { ascending: false }).limit(50);
         if (error) throw error;
         // The user may have signed out or switched building while the request ran.
-        if (activeSession !== session || activeBuildingId !== buildingId || currentUserRole !== role) return false;
+        if (activeSession !== session || activeBuildingId !== buildingId || currentRole() !== role) return false;
         const list = (data || []).map(mapNotification);
         if (role === 'owner') {
             state.ownerNotifications = list;
@@ -1030,7 +1034,7 @@ function stopOwnerNotificationsRealtime() {
 
 function subscribeOwnerNotificationsRealtime() {
     stopOwnerNotificationsRealtime();
-    if (currentUserRole !== 'owner' || !activeSession?.user?.id || !supabaseClient.channel) return;
+    if (currentRole() !== 'owner' || !activeSession?.user?.id || !supabaseClient.channel) return;
     const userId = activeSession.user.id;
     ownerNotificationsChannel = supabaseClient
         .channel(`owner-notifications:${userId}`)
@@ -1083,7 +1087,7 @@ function stopManagerNotificationsRealtime() {
 
 function subscribeManagerNotificationsRealtime() {
     stopManagerNotificationsRealtime();
-    if (currentUserRole !== 'manager' || !activeSession?.user?.id || !supabaseClient.channel || !activeBuildingId) return;
+    if (currentRole() !== 'manager' || !activeSession?.user?.id || !supabaseClient.channel || !activeBuildingId) return;
     const applyRow = row => {
         if (!row || row.building_id !== activeBuildingId || row.target_user_id !== null) return;
         const notification = mapNotification(row);
@@ -1130,7 +1134,7 @@ let preferredBuildingIdForReload = null;
    لو المستخدم مش عضو في العقار أو التحميل فشل — وساعتها بنرجّع الحالة القديمة زي ما كانت. */
 async function switchActiveBuilding(buildingId) {
     if (!buildingId || buildingId === activeBuildingId) return false;
-    const prior = { id: activeBuildingId, version: activeBuildingVersion, role: currentUserRole, state };
+    const prior = { id: activeBuildingId, version: activeBuildingVersion, role: currentRole(), state };
     preferredBuildingIdForReload = buildingId;
     try {
         const loaded = await loadState();
@@ -1158,7 +1162,7 @@ async function reloadCurrentBuildingState() {
     const buildingId = activeBuildingId;
     if (!buildingId) return false;
     preferredBuildingIdForReload = buildingId;
-    const prior = { state, version: activeBuildingVersion, role: currentUserRole };
+    const prior = { state, version: activeBuildingVersion, role: currentRole() };
     try {
         showBootSkeletons();
         const loaded = await loadState();
@@ -1298,7 +1302,7 @@ async function loadStateOnce() {
     const profileRequest = () => supabaseClient.from('profiles')
         .select('must_change_pin,theme_preference,full_name,phone').eq('id', session.user.id).maybeSingle();
     let ownerProfileResult = null;
-    if (currentUserRole === 'owner') {
+    if (currentRole() === 'owner') {
         ownerProfileResult = await profileRequest();
         if (!isCurrentAuthSession(session, generation)) return false;
         if (ownerProfileResult.error) throw ownerProfileResult.error;
@@ -1306,7 +1310,7 @@ async function loadStateOnce() {
     const gateProfile = ownerProfileResult?.data || null;
     // تغيير المبنى أو الدور يعني بيانات مختلفة: امسح نماذج التقارير المخزنة.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
-    ownerMustChangePin = currentUserRole === 'owner' && gateProfile?.must_change_pin === true;
+    ownerMustChangePin = currentRole() === 'owner' && gateProfile?.must_change_pin === true;
     currentProfileName = typeof gateProfile?.full_name === 'string' ? gateProfile.full_name.trim() || null : null;
     currentProfilePhone = typeof gateProfile?.phone === 'string' ? gateProfile.phone.trim() || null : null;
     if (ownerMustChangePin) {
@@ -1344,14 +1348,14 @@ async function loadStateOnce() {
         return { building: plain.data, reminderColumns: false };
     };
     const notificationsColumns = 'id,building_id,target_user_id,target_resident_id,kind,title,body,severity,action_path,read_at,created_at';
-    const notificationsQuery = currentUserRole === 'owner'
+    const notificationsQuery = currentRole() === 'owner'
         ? supabaseClient.from('notifications')
             .select(notificationsColumns)
             .eq('building_id', activeBuildingId)
             .eq('target_user_id', session.user.id)
             .order('created_at', { ascending: false })
             .limit(50)
-        : currentUserRole === 'manager'
+        : currentRole() === 'manager'
             ? supabaseClient.from('notifications')
                 .select(notificationsColumns)
                 .eq('building_id', activeBuildingId)
@@ -1359,10 +1363,10 @@ async function loadStateOnce() {
                 .order('created_at', { ascending: false })
                 .limit(50)
             : Promise.resolve({ data: [], error: null });
-    const cashboxSummaryQuery = currentUserRole === 'manager'
+    const cashboxSummaryQuery = currentRole() === 'manager'
         ? supabaseClient.rpc('get_cashbox_summary', { p_building_id: activeBuildingId })
         : Promise.resolve({ data: null, error: null });
-    const isManager = currentUserRole === 'manager';
+    const isManager = currentRole() === 'manager';
     // user_id لازم في الدورين: بوابة المالك بتفلتر شققه بحسابه هو (ownerUnits في
     // access.js) عشان ما تعرضش شقق حد تاني لو حالة مدير فضلت على نفس الجهاز.
     // من غيره الفلتر بيرجّع صفر شقق، وشريط تبديل الشقق ما بيترسمش أبدًا.
@@ -1425,7 +1429,7 @@ async function loadStateOnce() {
         isManager ? supabaseQuery('expenses', expenseColumns) : Promise.resolve([]),
         supabaseQuery('notices', noticeColumns),
         auditLogsQuery,
-        currentUserRole === 'manager' ? supabaseQuery('resident_internal_notes', 'resident_id,notes') : Promise.resolve([]),
+        currentRole() === 'manager' ? supabaseQuery('resident_internal_notes', 'resident_id,notes') : Promise.resolve([]),
         notificationsQuery,
         cashboxSummaryQuery,
         subscriptionRatesQuery,
@@ -1474,13 +1478,13 @@ async function loadStateOnce() {
         if (!billingPeriodsByResident.has(row.resident_id)) billingPeriodsByResident.set(row.resident_id, []);
         billingPeriodsByResident.get(row.resident_id).push(period);
     });
-    const cashboxSummary = currentUserRole === 'manager'
+    const cashboxSummary = currentRole() === 'manager'
         ? normalizeCashboxSummary(cashboxSummaryResult.data)
         : { balances: { main: 0, development: 0, emergency: 0 }, transfers: [] };
     // إعادة تحميل البيانات من السيرفر تستبدل الحالة بالكامل.
     if (typeof clearReportModelCache === 'function') clearReportModelCache();
     /* تفضيل الواجهة على الجهاز بيحسم مع السيرفر بقاعدة الأحدث-يكسب قبل ما الحالة تتبني. */
-    const serverTheme = resolveUserTheme(building.current_theme, profile?.theme_preference, currentUserRole);
+    const serverTheme = resolveUserTheme(building.current_theme, profile?.theme_preference, currentRole());
     const uiPrefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
     const themeOnLoad = uiPrefs && typeof uiPrefs.resolveTheme === 'function'
         ? uiPrefs.resolveTheme(serverTheme)
@@ -1515,8 +1519,8 @@ async function loadStateOnce() {
         income: income.map(mapIncome), expenses: expenses.map(mapExpense),
         adjustments: (residentAdjustmentsResult.data || []).map(mapResidentAdjustment),
         notices: notices.map(mapNotice),
-        ownerNotifications: currentUserRole === 'owner' ? (notificationsResult.data || []).map(mapNotification) : [],
-        managerNotifications: currentUserRole === 'manager' ? (notificationsResult.data || []).map(mapNotification) : [],
+        ownerNotifications: currentRole() === 'owner' ? (notificationsResult.data || []).map(mapNotification) : [],
+        managerNotifications: currentRole() === 'manager' ? (notificationsResult.data || []).map(mapNotification) : [],
         auditLogs: auditLogs.map(mapAudit),
         cashAccountBalances: cashboxSummary.balances,
         cashTransfers: cashboxSummary.transfers.map(mapCashTransfer),
@@ -1529,7 +1533,7 @@ async function loadStateOnce() {
             ? getResidentBillingPeriod({ billingPeriods: periods })
             : (periods[periods.length - 1] || null);
     });
-    if (currentUserRole === 'manager') {
+    if (currentRole() === 'manager') {
         const notesByResident = new Map(residentNotes.map(row => [row.resident_id, row.notes || '']));
         const leaseDetailsByResident = new Map((residentLeaseDetailsResult.data || []).map(row => [row.resident_id, row]));
         state.residents.forEach(resident => {
@@ -1547,10 +1551,10 @@ async function loadStateOnce() {
     }
     persistedAuditLogIds = new Set(auditLogs.map(row => row.id));
     // مالك بأكتر من شقة: البوابة بتفتح على الشقة اللي اختارها آخر مرة، وإلا أول شقة.
-    currentResidentId = currentUserRole === 'owner'
+    currentResidentId = currentRole() === 'owner'
         ? resolveOwnerResidentId(state.residents, session.user.id)
         : null;
-    if (currentUserRole === 'manager' && typeof initializeCashboxAccountingSnapshot === 'function') {
+    if (currentRole() === 'manager' && typeof initializeCashboxAccountingSnapshot === 'function') {
         initializeCashboxAccountingSnapshot();
     }
     supabaseStateLoaded = true;
@@ -1559,7 +1563,7 @@ async function loadStateOnce() {
     subscribeManagerNotificationsRealtime();
     if (typeof syncPushSubscription === 'function') syncPushSubscription();
     // بلاغات دفعات المالك: بتتحمّل مع حالة المالك عشان تظهر في بوابة المالك من أول رسم.
-    if (currentUserRole === 'owner' && typeof loadOwnerPaymentReportsForOwner === 'function') {
+    if (currentRole() === 'owner' && typeof loadOwnerPaymentReportsForOwner === 'function') {
         await loadOwnerPaymentReportsForOwner();
     }
     return true;
@@ -1616,8 +1620,8 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 async function saveState() {
-    if (currentUserRole !== 'manager' || !activeSession || !activeBuildingId || !supabaseStateLoaded) {
-        if (currentUserRole === 'owner') toast('حساب المالك للعرض فقط', 'error');
+    if (currentRole() !== 'manager' || !activeSession || !activeBuildingId || !supabaseStateLoaded) {
+        if (currentRole() === 'owner') toast('حساب المالك للعرض فقط', 'error');
         return false;
     }
 
@@ -1800,7 +1804,7 @@ async function refreshAfterVersionConflict() {
         if (!await reloadCurrentBuildingState()) throw new Error('Could not reload the same building after a version conflict');
         renderAll();
         closeModal('versionConflictModal');
-        if (currentUserRole !== 'manager') {
+        if (currentRole() !== 'manager') {
             // Role changed while the dialog was up: no form can be saved any more.
             getOpenModals().forEach(modal => closeModal(modal.id));
         }
@@ -2595,14 +2599,14 @@ async function openAuthenticatedApp() {
     /* لو الجهاز شايل تفضيل لسه ما اتزامنش، بنحاول مرة عند الإقلاع؛ وحدث online بيكمّل بعد كده. */
     const bootPrefs = typeof window !== 'undefined' ? /** @type {any} */ (window).ManzilUiPrefs : null;
     if (bootPrefs && typeof bootPrefs.sync === 'function') bootPrefs.sync();
-    if (currentUserRole === 'owner') {
+    if (currentRole() === 'owner') {
         document.body.classList.add('owner-mode');
         renderOwnerPortal();
     }
     updateAccessSwitchButton();
     if (typeof refreshSignupAdminEntry === 'function') refreshSignupAdminEntry();
     const status = document.getElementById('syncStatus');
-    if (status) status.textContent = currentUserRole === 'manager' ? 'مدير' : 'حساب مالك';
+    if (status) status.textContent = currentRole() === 'manager' ? 'مدير' : 'حساب مالك';
 }
 
 let lockInFlight = null;
