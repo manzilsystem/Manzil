@@ -16,6 +16,14 @@ function json(status: number, body: Record<string, unknown>) {
   })
 }
 
+/**
+ * أرقام الإشعار اللي بيظهر على شاشة الموبايل: عربي-هندي زي باقي التطبيق.
+ * التحويل وقت الإرسال بس — النص المخزّن في جدول notifications بيفضل زي ما هو (canonical).
+ */
+function toArabicDigits(text: string): string {
+  return text.replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
+}
+
 function restConfig() {
   const url = (Deno.env.get('SUPABASE_URL') || '').replace(/\/+$/, '')
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -152,8 +160,8 @@ export async function handleRequest(request: Request): Promise<Response> {
 
     const message = new TextEncoder().encode(JSON.stringify({
       id: notificationId,
-      title: String(record.title || 'منزل').slice(0, 120),
-      body: String(record.body || '').slice(0, 300),
+      title: toArabicDigits(String(record.title || 'منزل').slice(0, 120)),
+      body: toArabicDigits(String(record.body || '').slice(0, 300)),
       path: String(record.action_path || '').slice(0, 120),
       buildingId,
     }))
