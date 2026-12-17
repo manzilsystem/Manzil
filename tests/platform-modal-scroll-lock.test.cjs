@@ -9,6 +9,9 @@ test('getOpenModals بتستثني مودالات لوحة المنصة', () => 
     const app = read('js/app.js');
     assert.match(app, /\.filter\(modal => !modal\.closest\('#platformApp'\)\)/);
     const partial = read('src/partials/platform.html');
-    assert.match(partial, /id="pfNewBuilding" class="ds-modal" role="dialog"/);
-    assert.ok(!/id="pfNewBuilding"[^>]*class="[^"]*\bhidden\b/.test(partial), 'مودال المنصة مش بستخدم .hidden');
+    // نفس عُرف التطبيق: المودال المقفول عليه .hidden، فأي كود بيدوّر على مفتوح ما يلاقيهوش.
+    assert.match(partial, /id="pfNewBuilding" class="ds-modal hidden" role="dialog"/);
+    const pages = read('js/platform/platform-pages.js');
+    assert.match(pages, /modal\.classList\.remove\('hidden'\)/);
+    assert.match(pages, /modal\.classList\.add\('hidden'\)/);
 });

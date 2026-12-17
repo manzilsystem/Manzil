@@ -495,6 +495,9 @@
         if (form) form.reset();
         setNewBuildingNote('');
         renderNewBuildingManager();
+        // نفس عُرف مودالات التطبيق: .hidden لما يكون مقفول، و.beta .is-open لما يتفتح.
+        // أي كود (أو فحص) بيدوّر على «مودال مفتوح» بيستثني اللي عليه .hidden.
+        modal.classList.remove('hidden');
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         newBuildingEl('pfNewBuildingName')?.focus();
@@ -504,6 +507,7 @@
         const modal = newBuildingEl('pfNewBuilding');
         if (!modal) return;
         modal.classList.remove('is-open');
+        modal.classList.add('hidden');
         modal.setAttribute('aria-hidden', 'true');
     }
 
