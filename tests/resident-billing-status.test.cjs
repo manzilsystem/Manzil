@@ -251,8 +251,23 @@ test('saving a suspension warns first about every money record inside the period
     // فالرقم كان بيضيع من غير ما حد يشوفه.
     assert.match(crudSource, /getSuspendPeriodRecords\(resident, next\.sinceMonth, next\.reviewMonth\)/);
     assert.match(crudSource, /suspendPeriodWarningText\(periodRecords, next\)/);
-    assert.match(crudSource, /if \(typeof confirm === 'function' && !confirm\(suspendPeriodWarningText/);
     assert.doesNotMatch(crudSource, /الدفعة هتفضل محسوبة على الشهر ده/);
+});
+
+test('the suspension warning is shown in the app confirm dialog, not the browser box', () => {
+    // التحذير كان بيطلع في confirm() بتاع المتصفح: صندوق أجنبي على التطبيق، ومنسّقش زي
+    // باقي التأكيدات المالية. دلوقتي بيتعرض في appConfirmRecord بنفس النص بالحرف.
+    assert.match(crudSource, /typeof appConfirmRecord === 'function'/);
+    assert.match(crudSource, /await appConfirmRecord\(\{/);
+    assert.match(crudSource, /message: warning,/);
+    assert.match(crudSource, /focusCancel: true/);
+    assert.doesNotMatch(crudSource, /!confirm\(suspendPeriodWarningText/);
+    // لسه فيه fallback للمتصفح لو النافذة مش موجودة (بيئات الاختبار)، بس مش هو الأساسي.
+    const styled = crudSource.indexOf('await appConfirmRecord({');
+    const fallback = crudSource.indexOf('? confirm(warning) : false');
+    assert.ok(styled > 0 && fallback > styled, 'النافذة المنسّقة هي الأساس والـconfirm fallback بعدها');
+    // والنص بيحافظ على أسطره جوه النافذة.
+    assert.match(read('css/style.css'), /#appConfirmModal \.app-confirm-message \{[^}]*white-space: pre-line/);
 });
 
 test('the suspension period records cover payments, settlements, discounts and waivers inside the window', () => {

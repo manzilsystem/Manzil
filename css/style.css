@@ -8486,7 +8486,8 @@ button[class*="bg-indigo-7"]::before, button[class*="bg-sky-7"]::before { conten
 }
 #appConfirmModal .app-confirm-head { border-bottom: 1px solid var(--border-color); }
 #appConfirmModal #appConfirmTitle { color: var(--text-main); }
-#appConfirmModal .app-confirm-message { color: var(--state-danger); }
+/* التحذير المالي بييجي سطر لكل سجل، فلازم النافذة تحافظ على الأسطر زي ما اتكتبت. */
+#appConfirmModal .app-confirm-message { color: var(--state-danger); white-space: pre-line; }
 #appConfirmModal #appConfirmReasonWrap { display: flex; flex-direction: column; gap: var(--space-50); }
 #appConfirmModal #appConfirmReason { line-height: var(--leading-180); }
 

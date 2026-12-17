@@ -1814,7 +1814,19 @@ async function saveResidentSuspend(event) {
         ? getSuspendPeriodRecords(resident, next.sinceMonth, next.reviewMonth)
         : [];
     if (periodRecords.length) {
-        if (typeof confirm === 'function' && !confirm(suspendPeriodWarningText(periodRecords, next))) return;
+        const warning = suspendPeriodWarningText(periodRecords, next);
+        // التحذير بيتعرض في نافذة التطبيق المنسّقة (زي أي تأكيد مالي تاني)، مش في صندوق
+        // المتصفح: سطر لكل سجل، والمدير بيقراه جوّه التطبيق بنفس شكل باقي الشاشات.
+        const confirmed = typeof appConfirmRecord === 'function'
+            ? await appConfirmRecord({
+                title: 'قبل التعليق: سجلات مالية في الفترة',
+                message: warning,
+                acceptLabel: 'كمّل التعليق',
+                tone: 'neutral',
+                focusCancel: true
+            })
+            : (typeof confirm === 'function' ? confirm(warning) : false);
+        if (!confirmed) return;
     }
     if (await applyResidentBillingStatusChange(resident.id, next)) {
         closeModal('residentSuspendModal');
