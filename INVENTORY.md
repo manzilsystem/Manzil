@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 09:51 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 09:52 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1564 PR مدموجة على main كلها، منها 1 في آخر ٢٤ ساعة (محسوبة من آخر 1 دمج مقروءين من GitHub).
 - آخر دمج: #1806 test(owner-login): مزامنة الضغطة التانية مع انتهاء المحاولة الأولى (إصلاح flake بيوقف النشر) (17/12 09:39).
-- الموقع بيقدم النسخة 1.4.2 (manzil-705eec502a) من الكوميت 9d0e4ac6 وآخر main هو 834df54a، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-705eec502a) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على 834df54a (بيتنفذ من 17/12 09:39).
-- فحوصات main نفسه: 18/20 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 21/22 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,7 +29,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (834df54a) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -58,9 +57,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 834df54a (17/12 09:39)، فحوصات 18/20 خضر
-- آخر نشر ناجح على Pages: كوميت 9d0e4ac6 (17/12 09:20)
-- Deploy Pages 834df54a: in_progress (17/12 09:39)
+- main: 834df54a (17/12 09:39)، فحوصات 21/22 خضر
+- آخر نشر ناجح على Pages: كوميت 834df54a (17/12 09:52)
+- Deploy Pages 834df54a: completed/success (17/12 09:39)
 - Deploy Pages 9d0e4ac6: completed/success (17/12 08:56)
 - Deploy Pages 6867b5c8: completed/success (17/12 04:06)
 - Deploy Pages 8edccb7b: completed/success (17/12 03:48)
