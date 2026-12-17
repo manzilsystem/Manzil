@@ -79,8 +79,10 @@ test('the owner reports the amount and month from inside the app, and the WhatsA
     assert.match(cta, /بلّغ المدير بدفعة دفعتها/);
     assert.match(cta, /data-action="reportOwnerPaymentFromButton"/);
     assert.match(cta, /أو ابعت رسالة واتساب للمدير/);
-    // The in-app button is the primary one; WhatsApp is the quiet alternative.
-    assert.match(cta, /data-action="openOwnerPaymentReport"[^>]*class="ow-btn \$\{remainingThisMonth > 0 \|\| previousArrears > 0 \? 'ow-btn-main' : 'ow-btn-quiet'\}"/);
+    // The in-app button is the primary one, and it only exists when money is due;
+    // WhatsApp stays the quiet alternative.
+    assert.match(cta, /remainingThisMonth > 0 \|\| previousArrears > 0 \? `<button type="button" data-on="click" data-action="openOwnerPaymentReport"/);
+    assert.match(cta, /class="ow-btn ow-btn-main"/);
     assert.match(cta, /class="ow-btn ow-btn-quiet ow-btn-wa"/);
 });
 

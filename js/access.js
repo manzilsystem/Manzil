@@ -1608,8 +1608,8 @@ function renderOwnerPortal() {
                     </div>
                 </details>
                 <div class="ow-cta">
-                    <button type="button" data-on="click" data-action="openOwnerPaymentReport" data-args='${esc(ownerReportPayload)}' class="ow-btn ${remainingThisMonth > 0 || previousArrears > 0 ? 'ow-btn-main' : 'ow-btn-quiet'}"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
-                    <p class="ow-muted">اكتب المبلغ والشهر وارفع صورة إثبات الدفع لو معاك · المدير هيراجع البلاغ ويأكده قبل ما تتسجل دفعة</p>
+                    ${remainingThisMonth > 0 || previousArrears > 0 ? `<button type="button" data-on="click" data-action="openOwnerPaymentReport" data-args='${esc(ownerReportPayload)}' class="ow-btn ow-btn-main"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> بلّغ المدير بدفعة دفعتها</button>
+                    <p class="ow-muted">اكتب المبلغ والشهر وارفع صورة إثبات الدفع لو معاك · المدير هيراجع البلاغ ويأكده قبل ما تتسجل دفعة</p>` : `<p class="ow-muted">مفيش مبلغ مستحق عليك دلوقتي، فمش محتاج تبلّغ بدفعة. لو دفعت مقدمًا، المدير هيسجّلها في حساباتك.</p>`}
                     ${managerPhoneTel ? `<button type="button" data-on="click" data-action="reportOwnerPaymentFromButton" data-pass="element" data-amount="${esc(String(reportAmount))}" data-month="${esc(remainingThisMonth > 0 ? month : (previousArrears > 0 ? '' : month))}" data-arrears="${esc(previousArrears > 0 ? reportArrearsMonths : '')}" class="ow-btn ow-btn-quiet ow-btn-wa"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> أو ابعت رسالة واتساب للمدير</button>` : ''}
                 </div>
                 ${ownerArrearsHtml}
