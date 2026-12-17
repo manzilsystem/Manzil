@@ -13,6 +13,7 @@
 //
 // نفس وحدة owner-credentials المشتركة مع owner-login، عشان المسار يفضل واحد ومُختبَر.
 
+import { recordLoginDevice } from '../_shared/login-devices.ts'
 import { fetchBackend, getPepper, hashPin, loginOwner, parseStoredPin } from '../_shared/owner-credentials.ts'
 
 const appOrigin = Deno.env.get('APP_ORIGIN') || 'https://manzilsystem.github.io'
@@ -198,6 +199,9 @@ export async function handleRequest(request: Request): Promise<Response> {
   } catch (error) {
     console.error('Manager login rate limiter reset failed (login continues):', error)
   }
+
+  // تنبيه «دخول من جهاز جديد»: بعد نجاح الجلسة وبس، ومابيرميش ولا بيأخّر الدخول.
+  await recordLoginDevice(supabaseUrl, serviceRoleKey, userId, request.headers)
 
   return json(200, {
     session: {

@@ -247,3 +247,39 @@ Deno.test('successful login returns the session tokens', async () => {
     },
   )
 })
+
+// ===== تنبيه «دخول من جهاز جديد»: تطبيع البصمة =====
+import { clientIpPrefix, deviceFingerprint, devicePlatform, normalizeUserAgent, primaryLanguage } from '../_shared/login-devices.ts'
+
+Deno.test('device fingerprint: browser version bumps keep the same device', async () => {
+  const older = new Headers({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.71 Safari/537.36', 'accept-language': 'ar-EG,ar;q=0.9' })
+  const newer = new Headers({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.86 Safari/537.36', 'accept-language': 'ar-EG,ar;q=0.9' })
+  const a = await deviceFingerprint(older)
+  const b = await deviceFingerprint(newer)
+  assertEquals(a.fingerprint, b.fingerprint)
+  assertEquals(a.platform, 'windows')
+})
+
+Deno.test('device fingerprint: a different platform is a different device', async () => {
+  const win = await deviceFingerprint(new Headers({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0.0.0 Safari/537.36', 'accept-language': 'ar-EG' }))
+  const android = await deviceFingerprint(new Headers({ 'user-agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120.0.0.0 Mobile Safari/537.36', 'accept-language': 'ar-EG' }))
+  assertEquals(win.platform, 'windows')
+  assertEquals(android.platform, 'android')
+  if (win.fingerprint === android.fingerprint) throw new Error('platforms must not share a fingerprint')
+})
+
+Deno.test('device fingerprint: never throws on missing or junk headers', async () => {
+  const empty = await deviceFingerprint(new Headers())
+  assertEquals(empty.platform, 'unknown')
+  assertEquals(empty.fingerprint.length, 64)
+  assertEquals(normalizeUserAgent(null), '')
+  assertEquals(devicePlatform(undefined), 'unknown')
+  assertEquals(primaryLanguage('%%%'), '')
+})
+
+Deno.test('client ip prefix keeps only the network, never the full address', () => {
+  assertEquals(clientIpPrefix('197.51.24.9, 10.0.0.1'), '197.51.24.0/24')
+  assertEquals(clientIpPrefix('2001:8f8:1a2b:3c4d:5e6f:7a8b:9c0d:1e2f'), '2001:8f8:1a2b:3c4d::/48')
+  assertEquals(clientIpPrefix(''), '')
+  assertEquals(clientIpPrefix('not-an-ip'), '')
+})

@@ -1,3 +1,4 @@
+import { recordLoginDevice } from '../_shared/login-devices.ts'
 import { fetchBackend, getPepper, loginOwner } from '../_shared/owner-credentials.ts'
 import { normalizePhone } from '../_shared/phone.ts'
 
@@ -206,6 +207,10 @@ export async function handleRequest(request: Request): Promise<Response> {
   } catch (err) {
     console.error('Owner login rate limiter reset failed (login continues):', err)
   }
+
+  // تنبيه «دخول من جهاز جديد»: بعد ما الجلسة بقت جاهزة وبس. الدالة دي مابترميش
+  // أبدًا وبتلف أي فشل جوّاها، فمفيش احتمال تأخير أو منع للدخول.
+  await recordLoginDevice(supabaseUrl, serviceRoleKey, userId, request.headers)
 
   return json(200, {
     session: {
