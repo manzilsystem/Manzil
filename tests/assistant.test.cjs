@@ -4429,3 +4429,26 @@ test('عم عبده: رد «ملخص الشهر» موسوم بأساس الحس
     assert.ok(has(190) || has('١٩٠'), 'رقم تحصيل الشهر ظاهر');
     assert.ok(!has(390), 'إجمالي كل الشهور مش داخل في رد الشهر من غير تسمية');
 });
+
+test('a month with nothing due is not called paid: zero subscription and a suspended apartment', () => {
+    const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
+    const load = residents => vm.runInContext(`state.residents = ${JSON.stringify(residents)}; state.income = [];`, owner.context);
+    const bill = () => owner.api.answerAssistantQuery('عليّا كام؟', NOW);
+    // شهر عادي عليه مستحق: مفيش أي ملاحظة «لا مستحق».
+    load(RESIDENTS);
+    assert.doesNotMatch(bill().html, /لا مستحق|معلّقة هذا الشهر/);
+    // اشتراك صفر: «لا مستحق هذا الشهر»، مش «تم السداد» ولا «حسابك تمام».
+    load([{ ...RESIDENTS[0], monthlyAmount: 0 }]);
+    let html = bill().html;
+    assert.match(html, /لا مستحق هذا الشهر/);
+    assert.doesNotMatch(html, /حسابك تمام|تم السداد/);
+    // شقة معلّقة خلال الشهر: «الشقة معلّقة هذا الشهر».
+    load([{ ...RESIDENTS[0], billingStatus: { status: 'suspended', sinceMonth: '2026-10-01', reviewMonth: '2027-01-01', reason: 'vacant', note: '' } }]);
+    html = bill().html;
+    assert.match(html, /الشقة معلّقة هذا الشهر/);
+    assert.doesNotMatch(html, /حسابك تمام|تم السداد/);
+    // نفس الدالة بتدي نفس الكلام لأي شاشة تانية بتستخدمها.
+    const note = (resident) => vm.runInContext(`getZeroDueMonthNote(${JSON.stringify(resident)}, 'نوفمبر 2026')`, owner.context);
+    assert.equal(note(RESIDENTS[0]), '');
+    assert.equal(note({ ...RESIDENTS[0], monthlyAmount: 0 }), 'لا مستحق هذا الشهر');
+});
