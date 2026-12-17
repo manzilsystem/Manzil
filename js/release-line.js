@@ -19,7 +19,8 @@ function currentReleaseId() {
     return String(window.MANZIL_RELEASE || '').trim();
 }
 
-// الرقم اللي بيتعرض للمستخدم: v1.4.2. بصمة البناء (manzil-xxxxxxxxxx) تفضل للكاش والتقارير بس.
+// الرقم اللي بيتعرض للمستخدم: v1.4.2، وجنبه بصمة البناء (manzil-xxxxxxxxxx) اللي شغالة فعلًا.
+// البصمة بتفرق بين جلسة على نسخة قديمة وجلسة محدّثة، فبتظهر في فوتر الدخول زي ما هي.
 function currentVersionLabel() {
     const readable = String(window.MANZIL_VERSION || '').trim();
     if (readable) return 'v' + readable;
@@ -55,7 +56,12 @@ function stampCurrentRelease(now = new Date()) {
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', () => {
     const el = document.getElementById('authVersionLabel');
     if (!el) return;
-    const paint = () => { el.textContent = 'الإصدار ' + (currentVersionLabel() || '—'); };
+    // بصمة الإصدار الحقيقي جنب رقم النسخة: أي حد يقدر يعرف هو على أنهي نسخة بالظبط.
+    const versionLine = () => {
+        const release = currentReleaseId();
+        return 'الإصدار ' + (currentVersionLabel() || '—') + (release ? ' · ' + release : '');
+    };
+    const paint = () => { el.textContent = versionLine(); };
     paint();
     if (!String(window.MANZIL_VERSION || '').trim()) {
         fetch('./version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {

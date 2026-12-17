@@ -133,3 +133,22 @@ test('the release line is the last row of the settings footer', () => {
     assert.ok(!/settings-app-version[^{]*\{[^}]*display: none/.test(css),
         'the release line must stay visible on a phone');
 });
+
+test('the sign-in footer names the release that is actually running, next to the version', () => {
+    // رقم النسخة لوحده (v1.4.2) مش بيفرق بين جلسة قديمة وجلسة محدّثة؛ بصمة الإصدار هي اللي بتقول.
+    const listeners = {};
+    const footer = { textContent: '' };
+    const context = vm.createContext({
+        window: { MANZIL_RELEASE: RELEASE, MANZIL_VERSION: VERSION },
+        document: {
+            getElementById: id => (id === 'authVersionLabel' ? footer : null),
+            addEventListener: (type, handler) => { listeners[type] = handler; }
+        },
+        localStorage: { getItem: () => null, setItem: () => {} },
+        console, Intl, Date, JSON, String, Number,
+        fetch: () => Promise.reject(new Error('no network in this test'))
+    });
+    vm.runInContext(releaseLineSource, context, { filename: 'js/release-line.js' });
+    listeners.DOMContentLoaded();
+    assert.equal(footer.textContent, `الإصدار v1.4.2 · ${RELEASE}`);
+});
