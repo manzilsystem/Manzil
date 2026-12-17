@@ -53,7 +53,13 @@ test('owner login keeps its message for a rate limit, and a 200 without a sessio
     await page.route('**/functions/v1/owner-login*', route => route.fulfill({
         status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true })
     }));
+    // الزرار بيتقفل طول أي محاولة دخول، وأي ضغطة وهو مقفول بتتجاهل (authLoading في
+    // submitSupabaseLogin). الضغطة التانية كانت بتضيع لو المحاولة الأولى لسه بتقرا رد
+    // الـ429، فالاختبار كان بيفشل حسب سرعة الـrunner. بنستنى المحاولة الأولى تخلص
+    // والزرار يرجع قابل للضغط فعلًا، وبعدها بنضغط. التوقع نفسه ما اتغيرش.
+    const submit = page.locator('.auth-login-form button[type="submit"]');
+    await expect(submit).toBeEnabled({ timeout: 30_000 });
     await page.fill('#authPassword', '123456');
-    await page.locator('.auth-login-form button[type="submit"]').click();
-    await expect(page.locator('#pinLockModal')).toContainText('لم تُنشأ جلسة دخول للمالك');
+    await submit.click();
+    await expect(page.locator('#pinLockModal')).toContainText('لم تُنشأ جلسة دخول للمالك', { timeout: 15_000 });
 });
