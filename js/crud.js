@@ -1771,6 +1771,23 @@ async function applyResidentBillingStatusChange(residentId, nextStatus, options 
     return true;
 }
 
+// نص تحذير التعليق: كل سجل مالي جوّه الفترة بسطره، وسقف ٨ سطور مع عدد الباقي،
+// وبعدهم الخلاصة: الفلوس مسجّلة، مش محسوبة على شهر، ومفيش ترحيل تلقائي.
+function suspendPeriodWarningText(records, next) {
+    const lines = records.slice(0, 8).map(item =>
+        `• ${monthKeyToLabel(item.key)}: ${item.what} ${formatSubscriptionAmount(item.amount)} ج.م`);
+    if (records.length > 8) {
+        const rest = arabicCount(records.length - 8, { zero: '', one: 'سجل آخر', two: 'سجلان آخران', few: 'سجلات أخرى', many: 'سجلًا آخر' });
+        if (rest) lines.push(`• و${rest}`);
+    }
+    const window = next.reviewMonth
+        ? `من ${monthKeyToLabel(next.sinceMonth)} قبل ${monthKeyToLabel(next.reviewMonth)}`
+        : `من ${monthKeyToLabel(next.sinceMonth)}`;
+    return `في فترة التعليق (${window}) سجلات مالية على الشقة:\n${lines.join('\n')}\n\n`
+        + 'الشهر المعلّق مش مستحق، فالمبالغ دي هتفضل مسجلة لكن مش هتتحسب لأي شهر، ومعاينة التوزيع هتنقلها لشهور تانية. '
+        + 'مفيش ترحيل تلقائي؛ قرار المحاسبة ليك.\nتكمّل التعليق؟';
+}
+
 async function saveResidentSuspend(event) {
     event.preventDefault();
     if (!requireManager()) return;
@@ -1790,14 +1807,14 @@ async function saveResidentSuspend(event) {
         toast('فيه فترة تعليق تانية بتتقاطع مع الشهور دي. عدّل الشهر أو ارجّع الفترة القديمة الأول.', 'error');
         return;
     }
-    // A month that already carries a payment keeps it: say so before saving instead of letting the money
-    // drop out of the month's due without a word.
-    const paidMonths = typeof getSuspendedMonthsWithPayments === 'function'
-        ? getSuspendedMonthsWithPayments(resident, next)
+    // الشهر المعلّق مش مستحق، فأي سجل مالي جوّه الفترة (دفعة، تسوية، خصم، إعفاء) بيفضل مسجّل
+    // من غير شهر يحسب عليه. التحذير لازم يعدّهم كلهم مش الدفعات بس، وإلا رقم المحاسبة بيضيع
+    // من غير ما حد يشوفه. مفيش ترحيل تلقائي للفلوس: التحذير بيشرح وبعدها القرار للمدير.
+    const periodRecords = typeof getSuspendPeriodRecords === 'function'
+        ? getSuspendPeriodRecords(resident, next.sinceMonth, next.reviewMonth)
         : [];
-    if (paidMonths.length) {
-        const message = `فيه دفعة مسجّلة على ${paidMonths.join('، ')}. الدفعة هتفضل محسوبة على الشهر ده، والتعليق هيسري على المستحق الجاي. تحب تكمل؟`;
-        if (typeof confirm === 'function' && !confirm(message)) return;
+    if (periodRecords.length) {
+        if (typeof confirm === 'function' && !confirm(suspendPeriodWarningText(periodRecords, next))) return;
     }
     if (await applyResidentBillingStatusChange(resident.id, next)) {
         closeModal('residentSuspendModal');
