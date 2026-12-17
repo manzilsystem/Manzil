@@ -726,8 +726,9 @@ function renderDashboard() {
     const labelCount = (count, noun) => `${fmtNum(count)}\u00A0${noun}`;
     // عبارة جاهزة («٣ شقق»): أول مسافة فيها بتتشال، فالرقم يفضل ملزوق بالمعدود.
     const labelPhrase = text => String(text).replace(' ', '\u00A0');
-    // الفاصل «·» بيلزق في الكلمة اللي بعده، فما بيقفش آخر سطر لوحده في RTL.
-    const joinParts = parts => parts.reduce((line, part, index) => (index ? `${line} ·\u00A0${part}` : part), '');
+    // الفاصل «·» بيلزق في الكلمتين اللي حواليه (مسافتين غير فاصلتين)، فما بيقفش لا آخر سطر ولا أوله
+    // في RTL. المسافة العادية اللي قبله كانت بتسمح للمتصفح يقسم قبل الفاصل، فيبدأ سطر بـ«·» على ٣٢٠px.
+    const joinParts = parts => parts.reduce((line, part, index) => (index ? `${line}\u00A0·\u00A0${part}` : part), '');
 
     // ١) الرصيد النقدي: الخزنة الرئيسية رقم كبير، والصناديق في سطر تحته.
     const mainBalance = Number.isFinite(Number(balances.main)) ? Number(balances.main) : net;
