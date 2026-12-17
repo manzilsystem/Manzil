@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 17:49 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 17:50 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1581 PR مدموجة على main كلها، منها 29 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1825 fix(notifications): إشعار «دخول من جهاز جديد» بيودّي على قسم «الأجهزة» (17/12 17:36).
-- الموقع بيقدم النسخة 1.4.2 (manzil-2d9693041d) من الكوميت cc4c68c8 وآخر main هو c9e351a1، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-70ee6a57cc) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على c9e351a1 (بيتنفذ من 17/12 17:36).
-- فحوصات main نفسه: 22/26 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 24/27 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -31,7 +31,6 @@
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1826 fix(migrations): إصلاح إشعارات الدخول بيوقف تريجر حماية الإشعارات في الترانزاكشن: الفحوصات 17/17 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (c9e351a1) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -85,14 +84,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: c9e351a1 (17/12 17:36)، فحوصات 22/26 خضر
-- آخر نشر ناجح على Pages: كوميت cc4c68c8 (17/12 17:41)
-- Deploy Pages c9e351a1: in_progress (17/12 17:36)
+- main: c9e351a1 (17/12 17:36)، فحوصات 24/27 خضر
+- آخر نشر ناجح على Pages: كوميت c9e351a1 (17/12 17:50)
+- Deploy Pages c9e351a1: completed/success (17/12 17:36)
 - Deploy Pages cc4c68c8: completed/success (17/12 17:15)
 - Deploy Pages 39a9ac2a: completed/cancelled (17/12 17:15)
 - Deploy Pages 05e46957: completed/success (17/12 17:08)
 - Deploy Pages 664ed07f: completed/cancelled (17/12 17:07)
-- version.json على الموقع: version=1.4.2، release=manzil-2d9693041d
+- version.json على الموقع: version=1.4.2، release=manzil-70ee6a57cc
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
