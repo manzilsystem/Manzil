@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 15:55 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 16:04 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,20 +13,22 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1823 feat(settings): قسم «الأجهزة» — الجلسات المفتوحة وإخراج جهاز واحد: فحوصات شغالة: 5/20 خلصت.
-- نشر شغال: Deploy Pages على 6c3ec91c (بيتنفذ من 17/12 15:40).
-- فحوصات main نفسه: 6/26 خلصت.
+- مفيش PR فحوصاتها شغالة دلوقتي.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 20/32 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1814 feat(platform): دالة إنشاء عقار آمنة لصاحب المنصة: فحص فاشل: Chromium smoke and settings flows (3)، Chromium smoke and settings flows (1).
+- #1814 feat(platform): دالة إنشاء عقار آمنة لصاحب المنصة: فحص فاشل: state-tests، Node regression tests.
 - #1817 فوتر الدخول: بصمة الإصدار الحقيقي جنب رقم النسخة: فحص فاشل: Migration drift.
 - #1818 docs(ops): التطبيق على الإنتاج بالإيد — التكامل مش بيطبّق الهجرات لحظة الدمج: مسودة (draft).
 - #1822 بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح: فحص فاشل: Migration drift.
+- #1823 feat(settings): قسم «الأجهزة» — الجلسات المفتوحة وإخراج جهاز واحد: فحص فاشل: Migration drift.
 - #1824 تحذير التعليق: الأسطر تفضل محفوظة في النبرة المحايدة: فحص فاشل: Migration drift.
-- main نفسه فيه فحص فاشل: Write INVENTORY.md، Write INVENTORY.md، Write INVENTORY.md، Write INVENTORY.md، Write INVENTORY.md.
+- نشر فشل: Deploy Pages على 6c3ec91c (17/12 15:40).
+- main نفسه فيه فحص فاشل: Write INVENTORY.md، Write INVENTORY.md، Write INVENTORY.md، Required checks green، Write INVENTORY.md، Write INVENTORY.md، Write INVENTORY.md، Migration drift، Write INVENTORY.md، Write INVENTORY.md.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -53,12 +55,12 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | blocked | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1814](https://github.com/manzilsystem/Manzil/pull/1814) | feat(platform): دالة إنشاء عقار آمنة لصاحب المنصة | 3991c0d1 | 15/20، فاشل 2، شغال 3 | blocked | فحص فاشل: Chromium smoke and settings flows (3)، Chromium smoke and settings flows (1) |
+| [#1814](https://github.com/manzilsystem/Manzil/pull/1814) | feat(platform): دالة إنشاء عقار آمنة لصاحب المنصة | 022226c4 | 8/20، فاشل 2، شغال 10 | blocked | فحص فاشل: state-tests، Node regression tests |
 | [#1817](https://github.com/manzilsystem/Manzil/pull/1817) | فوتر الدخول: بصمة الإصدار الحقيقي جنب رقم النسخة | 2645db47 | 18/19، فاشل 1، شغال 0 | blocked | فحص فاشل: Migration drift |
 | [#1818](https://github.com/manzilsystem/Manzil/pull/1818) | docs(ops): التطبيق على الإنتاج بالإيد — التكامل مش بيطبّق الهجرات لحظة الدمج | a1890e4e | 11/11، فاشل 0، شغال 0 | clean | مسودة (draft) |
-| [#1822](https://github.com/manzilsystem/Manzil/pull/1822) | بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح | 6fc56097 | 9/19، فاشل 1، شغال 9 | blocked | فحص فاشل: Migration drift |
-| [#1823](https://github.com/manzilsystem/Manzil/pull/1823) | feat(settings): قسم «الأجهزة» — الجلسات المفتوحة وإخراج جهاز واحد | 1549df3c | 5/20، فاشل 0، شغال 15 | blocked | فحوصات شغالة: 5/20 خلصت |
-| [#1824](https://github.com/manzilsystem/Manzil/pull/1824) | تحذير التعليق: الأسطر تفضل محفوظة في النبرة المحايدة | 14b7d127 | 10/18، فاشل 1، شغال 7 | blocked | فحص فاشل: Migration drift |
+| [#1822](https://github.com/manzilsystem/Manzil/pull/1822) | بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح | 6fc56097 | 15/19، فاشل 1، شغال 3 | blocked | فحص فاشل: Migration drift |
+| [#1823](https://github.com/manzilsystem/Manzil/pull/1823) | feat(settings): قسم «الأجهزة» — الجلسات المفتوحة وإخراج جهاز واحد | 1549df3c | 11/20، فاشل 1، شغال 8 | blocked | فحص فاشل: Migration drift |
+| [#1824](https://github.com/manzilsystem/Manzil/pull/1824) | تحذير التعليق: الأسطر تفضل محفوظة في النبرة المحايدة | 14b7d127 | 13/18، فاشل 1، شغال 4 | blocked | فحص فاشل: Migration drift |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -94,9 +96,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 6c3ec91c (17/12 15:40)، فحوصات 6/26 خضر
+- main: 6c3ec91c (17/12 15:40)، فحوصات 20/32 خضر
 - آخر نشر ناجح على Pages: كوميت a18051f2 (17/12 15:55)
-- Deploy Pages 6c3ec91c: pending (17/12 15:40)
+- Deploy Pages 6c3ec91c: completed/failure (17/12 15:40)
 - Deploy Pages 2c6c166f: completed/cancelled (17/12 15:40)
 - Deploy Pages a18051f2: completed/success (17/12 15:01)
 - Deploy Pages 3e497382: completed/cancelled (17/12 14:50)
