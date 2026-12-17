@@ -47,14 +47,32 @@ test('an outside tap closes the menu', async ({ page }) => {
     expect(await visibleMenus(page)).toBe(0);
 });
 
-test('scrolling closes the menu', async ({ page }) => {
+// السكرول بيقفل المنيو، لكن مش لما المؤشر جوّه المنيو نفسه: القايمة نفسها بتتسكرول،
+// ولو القاعدة دي اتكسرت المنيو هيتقفل أول ما المستخدم يحاول يشوف باقي بنودها.
+test('scrolling outside the menu closes it', async ({ page }) => {
     await openIncome(page);
     const row = page.locator('#incomeCardsList .row-menu').first();
     await row.locator('summary').click();
     expect(await visibleMenus(page)).toBe(1);
+    // بعد الدوس على summary المؤشر لسه فوق المنيو، فلازم يتحرك برّه الأول
+    await page.mouse.move(10, 300);
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(250);
     expect(await visibleMenus(page)).toBe(0);
+});
+
+// الحالة العكسية: الإيماءة اللي بتطلع من جوّه المنيو نفسه لازم تسيبه مفتوح، عشان المستخدم
+// يقدر يعمل scroll في قايمة المنيو. على الموبايل الإيماءة بتطلع من برّه المنيو فالحالة دي
+// بتتقاس على الديسكتوب بس.
+test('scrolling inside the menu keeps it open', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'المؤشر بيفضل جوّه المنيو على الديسكتوب فقط');
+    await openIncome(page);
+    const row = page.locator('#incomeCardsList .row-menu').first();
+    await row.locator('summary').click();
+    expect(await visibleMenus(page)).toBe(1);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(250);
+    expect(await visibleMenus(page)).toBe(1);
 });
 
 test('switching tabs closes the menu', async ({ page }) => {
