@@ -268,6 +268,8 @@ test('the suspension warning is shown in the app confirm dialog, not the browser
     assert.ok(styled > 0 && fallback > styled, 'النافذة المنسّقة هي الأساس والـconfirm fallback بعدها');
     // والنص بيحافظ على أسطره جوه النافذة.
     assert.match(read('css/style.css'), /#appConfirmModal \.app-confirm-message \{[^}]*white-space: pre-line/);
+    // النبرة المحايدة بتشيل كلاس app-confirm-message، فالقاعدة لازم تكون على العنصر نفسه.
+    assert.match(read('css/style.css'), /#appConfirmModal #appConfirmMessage \{ white-space: pre-line; \}/);
 });
 
 test('the suspension period records cover payments, settlements, discounts and waivers inside the window', () => {
@@ -412,4 +414,23 @@ test('a failed save tells the manager the reason instead of «try again»', () =
         assert.doesNotMatch(message(error, suspending), /23514|42501|constraint|manager_only|RPC/i);
     }
     assert.match(crudSource, /toast\(residentBillingStatusErrorMessage\(error, nextStatus\), 'error'\)/);
+});
+
+test('the suspension warning is the only confirm message that carries line breaks, and it keeps them', () => {
+    // نص التحذير متعدد الأسطر بالتصميم (سطر لكل سجل)، فقاعدة pre-line على العنصر نفسه
+    // هي اللي بتحفظه في أي نبرة. أي رسالة تانية في التطبيق سطر واحد.
+    const at = crudSource.indexOf('function suspendPeriodWarningText');
+    const builder = crudSource.slice(at, at + 900);
+    assert.match(builder, /lines\.join\('\\n'\)/, 'التحذير بيتبني سطر لكل سجل');
+    const files = ['js/crud.js', 'js/cashbox.js', 'js/state.js', 'js/app.js', 'js/settings.js'];
+    const multiline = [];
+    for (const file of files) {
+        const src = read(file);
+        for (const call of src.split('appConfirmRecord({').slice(1)) {
+            const cut = call.indexOf('acceptLabel');
+            const head = call.slice(0, cut > -1 ? cut : 400);
+            if (/message:\s*`[^`]*\n[^`]*`/.test(head)) multiline.push(file);
+        }
+    }
+    assert.deepEqual(multiline, [], 'مفيش رسالة تأكيد تانية فيها سطور جوه القالب');
 });
