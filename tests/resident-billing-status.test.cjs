@@ -268,6 +268,8 @@ test('the suspension warning is shown in the app confirm dialog, not the browser
     assert.ok(styled > 0 && fallback > styled, 'النافذة المنسّقة هي الأساس والـconfirm fallback بعدها');
     // والنص بيحافظ على أسطره جوه النافذة.
     assert.match(read('css/style.css'), /#appConfirmModal \.app-confirm-message \{[^}]*white-space: pre-line/);
+    // النبرة المحايدة بتشيل كلاس app-confirm-message، فالقاعدة لازم تكون على العنصر نفسه.
+    assert.match(read('css/style.css'), /#appConfirmModal #appConfirmMessage \{ white-space: pre-line; \}/);
 });
 
 test('the suspension period records cover payments, settlements, discounts and waivers inside the window', () => {
