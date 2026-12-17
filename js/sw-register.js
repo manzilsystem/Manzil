@@ -152,6 +152,9 @@
     // يعيد المحاولة بنفسه — من غير أي retry تلقائي، فمفيش لوب reload.
     const UPDATE_TEXT_WAITING = 'النسخة الجديدة لسه بتوصل… دوس «حدّث الآن» تاني بعد شوية';
     const UPDATE_TEXT_DONE = 'تم التحديث';
+    // جلسة كانت مفتوحة وضاعت والتحديث لسه معلّق: مفيش reload من غير طلب، والشريط
+    // بيقول للمستخدم إن اللي ناقص هو الدخول، والزرار بيفتحله الدخول بنفسه.
+    const UPDATE_TEXT_SESSION_ENDED = 'انتهت جلستك. سجّل دخول عشان تكمّل التحديث';
     // The line sits in the page flow at the top: it never floats over the content,
     // and it carries the one button that takes the update.
     const setUpdateBar = (message, done) => {
@@ -165,6 +168,12 @@
     const hideUpdateBar = () => {
         const bar = document.getElementById('releaseUpdateBar');
         if (bar) bar.classList.add('hidden');
+    };
+    // زرار الشريط بيقول الحقيقة في كل حالة: «حدّث الآن» على شاشة فيها شغل،
+    // و«سجّل دخول» لما تكون الجلسة هي اللي واقفة في الطريق.
+    const setUpdateButtonLabel = message => {
+        const button = document.getElementById('releaseUpdateButton');
+        if (button && message && button.textContent !== message) button.textContent = message;
     };
     // حالة الجلسة بتيجي من التطبيق نفسه (js/supabase.js: window.manzilSessionSnapshot)
     // مش من كلاس على الـbody. session-locked معناها «مودال الدخول ظاهر» وبتفضل موجودة
@@ -181,13 +190,23 @@
     };
     // مفيش reload قبل ما التطبيق يعلن إنه خلّص إقلاعه.
     const appHasBooted = () => window.manzilAppReady === true;
-    // إعادة التحميل مسموحة بس لما يكون مفيش جلسة فعلية ومفيش دخول شغال.
+    // الجلسة اللي كانت مفتوحة في التاب ده من أول ما فتح. التحديث الذاتي مسموح
+    // لشاشة الدخول بس — التاب اللي كان فيه حد داخل ومشى (أو انتهت جلسته) مش
+    // شاشة دخول، ورميه لبرّه بحملة تحديث بيسحب الشغل من تحت إيده.
+    let sessionSeenThisLoad = false;
+    const noteSessionState = snapshot => {
+        if (snapshot && snapshot.hasSession) sessionSeenThisLoad = true;
+        return snapshot;
+    };
+    // إعادة التحميل مسموحة بس لما يكون مفيش جلسة فعلية، مفيش دخول شغال،
+    // والتاب ما كانش فيه جلسة أصلًا من أول ما فتح.
     const canReloadForUpdate = () => {
         if (!appHasBooted()) return false;
-        const snapshot = sessionSnapshot();
+        const snapshot = noteSessionState(sessionSnapshot());
         if (!snapshot) return false;
         if (snapshot.hasSession) return false;
         if (snapshot.authLoading) return false;
+        if (sessionSeenThisLoad) return false;
         return true;
     };
     // Taking the update is the user's call, and the only thing that reloads the
@@ -271,7 +290,17 @@
         }
         // The line says a new release is ready the moment it is known, and stays
         // until the user takes it.
+        const snapshot = noteSessionState(sessionSnapshot());
+        const sessionEnded = Boolean(sessionSeenThisLoad && snapshot && !snapshot.hasSession && !snapshot.authLoading);
+        if (sessionEnded) {
+            // الشغل اللي كان مفتوح خلص لوحده من غير طلب: الشريط بيفضل ظاهر بيقول
+            // الحقيقة، ومفيش reload تلقائي — الزرار بقى «سجّل دخول» والقرار للمستخدم.
+            setUpdateBar(UPDATE_TEXT_SESSION_ENDED);
+            setUpdateButtonLabel('سجّل دخول');
+            return;
+        }
         setUpdateBar(UPDATE_TEXT_READY);
+        setUpdateButtonLabel('حدّث الآن');
         // Nothing is ever cut off: a save still in flight, a form with something
         // in it or unsaved typing hold the reload back until it all lands.
         if (appIsBusy()) return;
@@ -377,5 +406,8 @@
     }, 60 * 1000);
     // A dialog can close, or a field be cleared, between the checks above;
     // retry the waiting reload without user action.
-    setInterval(() => { if (updatePending) applyPendingUpdate(); }, 5000);
+    setInterval(() => {
+        noteSessionState(sessionSnapshot());
+        if (updatePending) applyPendingUpdate();
+    }, 5000);
 })();

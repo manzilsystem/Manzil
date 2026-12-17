@@ -167,7 +167,9 @@ test('a new deployment offers the update instead of reloading the open app', () 
     // A busy app still hears about the update, and keeps its work.
     assert.match(swRegister, /if \(appIsBusy\(\)\) return;/);
     assert.match(swRegister, /reloading = true;[\s\S]*?location\.replace\(url\.toString\(\)\);/);
-    assert.match(swRegister, /setInterval\(\(\) => \{ if \(updatePending\) applyPendingUpdate\(\); \}, 5000\)/);
+    // الحلقة بتعيد المحاولة كل ٥ ثواني، وبتسجّل حالة الجلسة في نفس الوقت عشان
+    // تاب كان فيه جلسة مايتعاملش كشاشة دخول لو الجلسة ضاعت.
+    assert.match(swRegister, /setInterval\(\(\) => \{\s*noteSessionState\(sessionSnapshot\(\)\);\s*if \(updatePending\) applyPendingUpdate\(\);\s*\}, 5000\)/);
 });
 
 test('the reload gate asks the app for its session, not the DOM', () => {
