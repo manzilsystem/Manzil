@@ -5003,10 +5003,15 @@ function assistantIsNoticePublishRequest(text) {
 
 function answerOwnerAssistantQuery(text, now = appNow()) {
     const plan = buildAssistantQueryPlan(text, now);
+    // الرفض مش إجابة: سؤال عن شقة تانية، أو طلب خارج صلاحية المالك، أو سؤال مش مفهوم —
+    // كل دول مايحركوش الشهر المتذكّر. قبل كده كانوا بيثبتوا الشهر، فالسؤال اللي بعدهم
+    // كان بيترد على شهر غلط من غير ما حد يطلب.
     if (plan.scopeReason === 'foreign-unit') {
-        return withAssistantAnswerMeta(buildAssistantForeignUnitAnswer(), plan.period, null, text);
+        return withAssistantAnswerMeta(buildAssistantForeignUnitAnswer(), plan.period, null, '');
     }
-    return withAssistantAnswerMeta(selectOwnerAssistantAnswer(plan.intentIds[0], plan.period, now, text), plan.period, null, text);
+    const answer = selectOwnerAssistantAnswer(plan.intentIds[0], plan.period, now, text);
+    const remember = !plan.scopeViolation && answer.id !== 'unknown' && answer.id !== 'owner_scope';
+    return withAssistantAnswerMeta(answer, plan.period, null, remember ? text : '');
 }
 
 function assistantHeroHtml() {

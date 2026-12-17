@@ -4430,6 +4430,30 @@ test('عم عبده: رد «ملخص الشهر» موسوم بأساس الحس
     assert.ok(!has(390), 'إجمالي كل الشهور مش داخل في رد الشهر من غير تسمية');
 });
 
+test('an owner refusal or an unclear question never leaves the remembered month stuck', () => {
+    const { context, api } = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
+    vm.runInContext(`
+        assistantChat = [];
+        assistantContext = { period: null, residentId: null };
+    `, context);
+    const remembered = () => api.contextSnapshot().period?.label || null;
+    // سؤال عن شقة تانية: رفض، مش إجابة → ما يثبتش الشهر.
+    assert.equal(api.answerAssistantQuery('متأخرات شقة ٧ الشهر اللي فات', NOW).id, 'owner_scope');
+    assert.equal(remembered(), null);
+    // سؤال مش مفهوم: كذلك.
+    const unclear = api.answerAssistantQuery('زقزق زقزق الشهر اللي فات؟', NOW);
+    assert.equal(unclear.id, 'unknown');
+    assert.equal(remembered(), null);
+    // سؤال اتجاوب وفيه شهر: يثبته، والسؤال اللي بعده بيمشي عليه.
+    const answered = api.answerAssistantQuery('حسابي عن الشهر اللي فات', NOW);
+    assert.notEqual(answered.id, 'owner_scope');
+    assert.match(answered.title, /أكتوبر 2026/);
+    assert.equal(remembered(), 'أكتوبر 2026');
+    // رفض بعد شهر متذكّر مايغيّروش.
+    api.answerAssistantQuery('سارة حسن دفعت كام الشهر اللي فات؟', NOW);
+    assert.equal(remembered(), 'أكتوبر 2026');
+});
+
 test('a month with nothing due is not called paid: zero subscription and a suspended apartment', () => {
     const owner = createHarness(true, { role: 'owner', ownerScoped: true, residentId: 'r1' });
     const load = residents => vm.runInContext(`state.residents = ${JSON.stringify(residents)}; state.income = [];`, owner.context);
