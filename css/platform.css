@@ -308,3 +308,62 @@ body.pf-open { overflow: hidden; }
 /* رسم اتجاه التحصيل: اللون من توكنز البوابة بدل لون مكتوب جوه الـSVG */
 #platformApp .pf-chart-area { fill: color-mix(in srgb, var(--pf-pos) 16%, transparent); }
 #platformApp .pf-chart-line { fill: none; stroke: var(--pf-pos); stroke-width: 2; }
+
+/* ---- عقار جديد: الزر + المودال ---- */
+#platformApp .pf-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 15px;
+    border: 1px solid var(--pf-accent);
+    border-radius: 999px;
+    background: var(--pf-accent);
+    color: var(--pf-on-accent);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity var(--ds-motion-fast, .15s) ease;
+}
+#platformApp .pf-new:hover { opacity: .9; }
+#platformApp .pf-new:focus-visible { outline: 2px solid var(--pf-link); outline-offset: 2px; }
+
+/* نتيجة آخر عملية: سطر واحد فوق الصفحة، مش توست بيطير */
+#platformApp .pf-notice {
+    margin: 0 2px 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--pf-line);
+    border-radius: 14px;
+    background: var(--pf-card);
+    color: var(--pf-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+#platformApp .pf-form { display: flex; flex-direction: column; gap: 14px; }
+#platformApp .pf-form__row { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#platformApp .pf-form__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#platformApp .pf-form__label { font-size: 12px; font-weight: 800; color: var(--pf-ink); }
+#platformApp .pf-form__input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--pf-line-ctl);
+    border-radius: 12px;
+    background: var(--pf-soft);
+    color: var(--pf-ink);
+    font-family: inherit;
+    font-size: 14px;
+}
+#platformApp .pf-form__input:focus-visible { outline: 2px solid var(--pf-link); outline-offset: 1px; }
+#platformApp .pf-form__match,
+#platformApp .pf-form__hint { margin: 0; font-size: 12px; font-weight: 700; color: var(--pf-mut); }
+#platformApp .pf-form__match[data-state="found"] { color: var(--pf-pos); }
+#platformApp .pf-form__match[data-state="none"],
+#platformApp .pf-form__match[data-state="inactive"] { color: var(--pf-danger); }
+#platformApp .pf-form__note { margin: 0; font-size: 12.5px; font-weight: 800; color: var(--pf-danger); }
+#platformApp .pf-form__note[data-tone="busy"] { color: var(--pf-mut); }
+@media (max-width: 480px) {
+    #platformApp .pf-form__grid { grid-template-columns: 1fr; }
+}

@@ -296,6 +296,12 @@
         ]);
         if (membersResult.error) throw membersResult.error;
         if (residentsResult.error) throw residentsResult.error;
+        const profileRows = (profilesQuery.error ? [] : (profilesQuery.data || [])).map(profile => ({
+            id: profile.id,
+            name: String(profile.full_name || '').trim(),
+            phone: profile.phone || '',
+            status: profile.status || ''
+        }));
         const accounts = buildAccounts(
             new Map(buildings.map(building => [building.id, building])),
             membersResult.data || [],
@@ -367,6 +373,8 @@
             month: ar(monthLabelOf(now)),
             buildings: enriched,
             accounts,
+            // كل الحسابات (اسم/جوال/حالة) — شاشة «عقار جديد» بتدوّر بيها على المدير الأساسي.
+            profiles: profileRows,
             spaces,
             followups,
             trend,
@@ -384,5 +392,24 @@
 
     function current() { return model; }
 
-    root.PlatformData = { isPlatformAdmin, get, current, load, followupsForBuilding, ar, monthLabelOf };
+    /* إنشاء عقار: النداء بيمر على public.create_building_with_manager اللي بتتحقق من
+       الصلاحية وبتعمل المبنى + عضوية المدير الأساسي + الشقق في ترانزاكشن واحد.
+       الكاش بيتمسح بعد النجاح عشان اللوحة ما تفضلش بتعرض قايمة قديمة. */
+    async function createBuilding(input) {
+        const sb = client();
+        if (!sb) throw new Error('no_supabase_client');
+        const data = input || {};
+        const { data: result, error } = await sb.rpc('create_building_with_manager', {
+            p_name: String(data.name || '').trim(),
+            p_city: String(data.city || '').trim(),
+            p_manager_user_id: data.managerUserId,
+            p_floor_count: Number(data.floors) || 0,
+            p_apartments_per_floor: Number(data.perFloor) || 0
+        });
+        if (error) throw error;
+        model = null;
+        return result || {};
+    }
+
+    root.PlatformData = { isPlatformAdmin, get, current, load, createBuilding, followupsForBuilding, ar, monthLabelOf };
 })(typeof window !== 'undefined' ? window : globalThis);
