@@ -308,18 +308,27 @@ END;
 $manager_sees_them$;
 RESET ROLE;
 
--- ٦) مفيش تذكيرات بتطلع من مبنى لسه من غير ملاك (الاشتراك صفر على كل شقة).
+-- ٦) مفيش تذكيرات فلوس بتطلع من مبنى لسه من غير ملاك (الاشتراك صفر وبداية المحاسبة فاضية).
+--    إشعارات المبنى العامة (زي backup_stale أو review_needed) مش تذكيرات مستحقات،
+--    فالمقصود هنا أي إشعار مربوط بشقة أو بأي نوع تحصيل/دفع.
 DO $no_reminders$
 DECLARE
     v_building uuid;
     v_n integer;
 BEGIN
     SELECT id INTO v_building FROM public.buildings WHERE name = 'برج الفحص';
+    SELECT count(*) INTO v_n FROM public.notifications WHERE building_id = v_building;
+    IF v_n <> 0 THEN RAISE EXCEPTION 'a fresh building started with % notifications', v_n; END IF;
+
     IF to_regprocedure('public.generate_due_notifications(integer,integer,integer)') IS NOT NULL THEN
         PERFORM public.generate_due_notifications(6, 12, 3);
     END IF;
-    SELECT count(*) INTO v_n FROM public.notifications WHERE building_id = v_building;
-    IF v_n <> 0 THEN RAISE EXCEPTION 'the new building produced % notifications', v_n; END IF;
+
+    SELECT count(*) INTO v_n FROM public.notifications
+     WHERE building_id = v_building
+       AND (target_resident_id IS NOT NULL
+            OR kind IN ('unpaid', 'partial', 'payment', 'collection_due', 'subscription_due'));
+    IF v_n <> 0 THEN RAISE EXCEPTION 'the new building produced % money notifications', v_n; END IF;
 END;
 $no_reminders$;
 
