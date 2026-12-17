@@ -552,6 +552,10 @@ html{ font-size: 106.25%; }
 body:not(.owner-mode){ padding-inline-start: var(--rail-width); }
 }
 #appSplash{ position: fixed; inset: 0; z-index: var(--z-splash); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-100); background: var(--bg-main, #0b1020); color: var(--text-main, #fff); pointer-events: none; animation: app-splash-out .35s ease forwards; animation-play-state: paused; }
+#appSplash .app-splash-logo{ width: min(9rem, 42vw); height: min(9rem, 42vw); object-fit: contain; }
+#appSplash .app-splash-name{ margin: var(--space-none); font-size: var(--font-125); font-weight: var(--weight-700); letter-spacing: var(--tracking-20); color: var(--brand-gold); }
+#appSplash .app-splash-bar{ width: min(12rem, 50vw); height: 3px; border-radius: var(--radius-pill); overflow: hidden; background: color-mix(in srgb, var(--text-main, #fff) 14%, transparent); }
+#appSplash .app-splash-bar span{ display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(to left, var(--brand-gold), var(--accent-color)); }
 body.modal-open #toastContainer{ top: .5rem; }
 body.modal-open{ overflow: hidden; }
 #pinLockModal #pinErrorMsg.text-rose-400{ color: var(--auth-error-ink); }
