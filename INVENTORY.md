@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 13:59 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 14:02 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -13,9 +13,9 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1811 fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك: فحوصات شغالة: 10/19 خلصت.
+- #1811 fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك: فحوصات شغالة: 14/19 خلصت.
 - نشر شغال: Deploy Pages على 5afb64ee (بيتنفذ من 17/12 13:53).
-- فحوصات main نفسه: 13/23 خلصت.
+- فحوصات main نفسه: 19/25 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -48,7 +48,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | blocked | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1811](https://github.com/manzilsystem/Manzil/pull/1811) | fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك | 5ea497d7 | 10/19، فاشل 0، شغال 9 | blocked | فحوصات شغالة: 10/19 خلصت |
+| [#1811](https://github.com/manzilsystem/Manzil/pull/1811) | fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك | 5ea497d7 | 14/19، فاشل 0، شغال 5 | blocked | فحوصات شغالة: 14/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -84,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 5afb64ee (17/12 13:52)، فحوصات 13/23 خضر
+- main: 5afb64ee (17/12 13:52)، فحوصات 19/25 خضر
 - آخر نشر ناجح على Pages: كوميت 7dd0a889 (17/12 13:56)
 - Deploy Pages 5afb64ee: in_progress (17/12 13:53)
 - Deploy Pages b2bda7d0: completed/cancelled (17/12 13:45)
