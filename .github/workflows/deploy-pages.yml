@@ -236,7 +236,6 @@ jobs:
           done
           # ملفات داخلية التطبيق بيشاور عليها في الكود، بتفضل منشورة بقصد
           for p in \
-            docs/receipt-type-lock.md \
             tests/receipt-type-lock.test.cjs \
             tests/report-basis-guard.test.cjs \
             scripts/places/build_foursquare_places.py \
