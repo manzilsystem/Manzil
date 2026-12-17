@@ -1945,6 +1945,20 @@ function getMonthlyDueAmountForMonth(resident, month) {
     return Math.max(0, Math.round((due - adjusted) * 100)) / 100;
 }
 
+/**
+ * اللي يتقال تحت رقم «المتبقي» لما يكون صفر. شهر مش عليه تكلفة (اشتراك صفر، إعفاء كامل،
+ * شقة معلّقة) مش «مسدد» — هو ببساطة مفيش عليه مستحق. بيرجّع '' لما يكون فيه مستحق،
+ * فالنداء اللي بيستخدمه يفضل يقول «تم السداد» في الحالة العادية.
+ */
+function getZeroDueMonthNote(resident, month) {
+    if (!resident) return '';
+    const key = monthLabelToKey(month);
+    if (key && typeof isResidentSuspendedInMonth === 'function' && isResidentSuspendedInMonth(resident, key)) {
+        return 'الشقة معلّقة هذا الشهر';
+    }
+    return Math.round(getMonthlyDueAmountForMonth(resident, month) * 100) <= 0 ? 'لا مستحق هذا الشهر' : '';
+}
+
 function getMonthlyDuePaidAmount(residentId, month) {
     // A prior balance is paid without cash, so it counts here and never in getMonthlyCashPaidAmount.
     const priorCents = Math.round(getPriorBalanceAmountForMonth(residentId, month) * 100);
