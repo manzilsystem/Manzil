@@ -55,6 +55,48 @@
                 <div class="pf-live"><i aria-hidden="true"></i>بيانات حيّة الآن</div>
             </div>
             <div id="pfContent" class="pf-content"></div>
+            <!-- «عقار جديد»: صاحب المنصة بس بيشوف الزرار (اللوحة أصلاً مش بتفتح لغيره)،
+                 والدالة في قاعدة البيانات بترفض أي حد تاني بنفسها. مفيش onclick —
+                 كله data-pf-* والمستمع الوحيد في js/platform/platform-pages.js. -->
+            <div id="pfNewBuilding" class="ds-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pfNewBuildingTitle" aria-hidden="true">
+                <div class="ds-modal__panel">
+                    <div class="ds-modal__head">
+                        <h2 id="pfNewBuildingTitle" class="ds-modal__title">عقار جديد</h2>
+                        <button type="button" class="ds-modal__close" data-pf-new-building-close aria-label="إغلاق نافذة عقار جديد"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    </div>
+                    <form id="pfNewBuildingForm" class="ds-modal__body pf-form" novalidate>
+                        <div class="pf-form__row">
+                            <label for="pfNewBuildingName" class="pf-form__label">اسم العقار</label>
+                            <input id="pfNewBuildingName" name="name" type="text" maxlength="120" autocomplete="off" placeholder="مثال: برج الهدى" class="pf-form__input">
+                        </div>
+                        <div class="pf-form__row">
+                            <label for="pfNewBuildingCity" class="pf-form__label">المدينة أو المنطقة</label>
+                            <input id="pfNewBuildingCity" name="city" type="text" maxlength="80" autocomplete="off" placeholder="مثال: طنطا" class="pf-form__input">
+                        </div>
+                        <div class="pf-form__row">
+                            <label for="pfNewBuildingPhone" class="pf-form__label">رقم جوال المدير الأساسي</label>
+                            <input id="pfNewBuildingPhone" name="managerPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" dir="ltr" class="pf-form__input">
+                            <p id="pfNewBuildingManager" class="pf-form__match" aria-live="polite"></p>
+                        </div>
+                        <div class="pf-form__grid">
+                            <div class="pf-form__row">
+                                <label for="pfNewBuildingFloors" class="pf-form__label">عدد الأدوار</label>
+                                <input id="pfNewBuildingFloors" name="floors" type="number" inputmode="numeric" min="0" max="100" step="1" value="0" class="pf-form__input">
+                            </div>
+                            <div class="pf-form__row">
+                                <label for="pfNewBuildingPerFloor" class="pf-form__label">شقق لكل دور</label>
+                                <input id="pfNewBuildingPerFloor" name="perFloor" type="number" inputmode="numeric" min="0" max="100" step="1" value="0" class="pf-form__input">
+                            </div>
+                        </div>
+                        <p id="pfNewBuildingCount" class="pf-form__hint"></p>
+                        <p id="pfNewBuildingNote" class="pf-form__note" role="alert" aria-live="assertive" hidden></p>
+                    </form>
+                    <div class="ds-modal__foot">
+                        <button type="button" class="ds-btn ds-btn--ghost" data-pf-new-building-close>إلغاء</button>
+                        <button type="submit" form="pfNewBuildingForm" id="pfNewBuildingSubmit" class="ds-btn ds-btn--primary">إنشاء العقار</button>
+                    </div>
+                </div>
+            </div>
             <footer class="pf-ft">
                 <div class="pf-ft-div" aria-hidden="true"><img src="icons/manzil-logo.webp" alt="" width="18" height="18" decoding="async" loading="lazy"></div>
                 <p class="pf-ft-line">حقوق الملكية الفكرية © <span id="pfCopyYear">٢٠٢٦</span> شركة سنا للبرمجيات. جميع الحقوق محفوظة.</p>

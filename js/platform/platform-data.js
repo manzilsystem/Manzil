@@ -5,7 +5,7 @@
     'use strict';
 
     const CACHE_MS = 45000;
-    const BUILDING_COLUMNS = 'id,name,city,manager_name,default_subscription,starting_balance,subscription_due_day,subscription_grace_days,payment_allocation_policy,created_at';
+    const BUILDING_COLUMNS = 'id,name,city,manager_name,default_subscription,starting_balance,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,opening_balance_confirmed_at,created_at';
     const RESIDENT_COLUMNS = 'id,user_id,name,apartment_number,floor,phone,monthly_amount,created_at,billing_start_month';
     const INCOME_COLUMNS = 'id,resident_id,amount,month,notes,payment_method,cash_account_code,purpose_code,settlement_adjustment_id,paid_at';
 
@@ -277,6 +277,56 @@
         return { managers, owners, withoutAccount };
     }
 
+    /* تجهيز العقار: خمسة بنود بتتقري من البيانات نفسها، ومفيش أي كتابة من المنصة —
+       اللي ناقص بيقول المدير يكمّله من فين بالظبط في التطبيق.
+       القواعد (متفقة مع شاشات التطبيق نفسها):
+         • الشقق: فيه شقة واحدة على الأقل.
+         • بداية المحاسبة: كل الشقق ليها شهر بداية (شاشة الشقة بتطلبه مرة واحدة لكل شقة).
+         • الرصيد الافتتاحي: علامة «تم المرور» (opening_balance_confirmed_at) أو رصيد أكبر من صفر —
+           عشان صفر متعمّد ما يفضلش بند ناقص للأبد.
+         • طرق الدفع: طريقة غير الكاش مفعّلة وبياناتها مكتملة بنفس شروط حفظ الإعدادات
+           (محفظة ← رقم، إنستاباي ← عنوان، تحويل بنكي ← حساب أو IBAN).
+         • حسابات الملاك: شقة واحدة على الأقل ليها حساب مالك مربوط. */
+    function setupForBuilding(building, rows) {
+        const residents = (rows && rows.residents) || [];
+        const apartments = residents.length;
+        const withStart = residents.filter(resident => String(resident.billingStartMonth || '').trim() !== '').length;
+        const withOwner = residents.filter(resident => Boolean(resident.userId)).length;
+        const payments = (building && building.payment_settings) || {};
+        const filled = (value) => String(value === null || value === undefined ? '' : value).trim() !== '';
+        const wallet = payments.wallet || {};
+        const instapay = payments.instapay || {};
+        const bank = payments.bank_transfer || {};
+        const paymentsReady = (wallet.enabled === true && filled(wallet.number))
+            || (instapay.enabled === true && filled(instapay.address))
+            || (bank.enabled === true && (filled(bank.accountNumber) || filled(bank.iban)));
+        return [
+            {
+                key: 'apartments', label: 'الشقق', ok: apartments > 0,
+                hint: 'المدير: شاشة الشقق ← «شقة جديدة»، أو الإعدادات ← عدد الأدوار وشقق لكل دور.'
+            },
+            {
+                key: 'billingStart', label: 'بداية المحاسبة', ok: apartments > 0 && withStart === apartments,
+                hint: 'المدير: الشقق ← تعديل بيانات الشقة ← بداية المحاسبة (لكل شقة مرة واحدة).'
+            },
+            {
+                key: 'openingBalance',
+                label: 'الرصيد الافتتاحي',
+                // «تم» لو المدير مرّ على الإعدادات وحفظ (حتى لو الرصيد صفر)، أو فيه رصيد فعلي.
+                ok: Boolean(building && building.opening_balance_confirmed_at) || Number(building && building.starting_balance) > 0,
+                hint: 'المدير: الإعدادات ← الرصيد الافتتاحي للخزنة ← حفظ (صفر مقصود بيتسجّل كمان).'
+            },
+            {
+                key: 'payments', label: 'طرق الدفع', ok: paymentsReady,
+                hint: 'المدير: الإعدادات ← طرق الدفع، يدخل رقم المحفظة أو عنوان إنستاباي أو حساب البنك.'
+            },
+            {
+                key: 'owners', label: 'حسابات الملاك', ok: withOwner > 0,
+                hint: 'المدير: ملف الشقة ← إنشاء / إعادة ضبط رمز المالك.'
+            }
+        ];
+    }
+
     async function load(options = {}) {
         const sb = client();
         if (!sb) throw new Error('no_supabase_client');
@@ -296,6 +346,12 @@
         ]);
         if (membersResult.error) throw membersResult.error;
         if (residentsResult.error) throw residentsResult.error;
+        const profileRows = (profilesQuery.error ? [] : (profilesQuery.data || [])).map(profile => ({
+            id: profile.id,
+            name: String(profile.full_name || '').trim(),
+            phone: profile.phone || '',
+            status: profile.status || ''
+        }));
         const accounts = buildAccounts(
             new Map(buildings.map(building => [building.id, building])),
             membersResult.data || [],
@@ -339,6 +395,8 @@
             }, stats);
             entry.followups = followupsForBuilding(building, entry);
             entry.status = root.PlatformCore.deriveStatus(entry);
+            entry.setup = setupForBuilding(building, rows);
+            entry.setupSummary = root.PlatformCore.setupSummary(entry.setup);
             enriched.push(entry);
         }
         const totals = enriched.reduce((acc, building) => {
@@ -367,6 +425,8 @@
             month: ar(monthLabelOf(now)),
             buildings: enriched,
             accounts,
+            // كل الحسابات (اسم/جوال/حالة) — شاشة «عقار جديد» بتدوّر بيها على المدير الأساسي.
+            profiles: profileRows,
             spaces,
             followups,
             trend,
@@ -384,5 +444,24 @@
 
     function current() { return model; }
 
-    root.PlatformData = { isPlatformAdmin, get, current, load, followupsForBuilding, ar, monthLabelOf };
+    /* إنشاء عقار: النداء بيمر على public.create_building_with_manager اللي بتتحقق من
+       الصلاحية وبتعمل المبنى + عضوية المدير الأساسي + الشقق في ترانزاكشن واحد.
+       الكاش بيتمسح بعد النجاح عشان اللوحة ما تفضلش بتعرض قايمة قديمة. */
+    async function createBuilding(input) {
+        const sb = client();
+        if (!sb) throw new Error('no_supabase_client');
+        const data = input || {};
+        const { data: result, error } = await sb.rpc('create_building_with_manager', {
+            p_name: String(data.name || '').trim(),
+            p_city: String(data.city || '').trim(),
+            p_manager_user_id: data.managerUserId,
+            p_floor_count: Number(data.floors) || 0,
+            p_apartments_per_floor: Number(data.perFloor) || 0
+        });
+        if (error) throw error;
+        model = null;
+        return result || {};
+    }
+
+    root.PlatformData = { isPlatformAdmin, get, current, load, createBuilding, followupsForBuilding, setupForBuilding, ar, monthLabelOf };
 })(typeof window !== 'undefined' ? window : globalThis);
