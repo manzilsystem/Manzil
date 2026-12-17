@@ -18,7 +18,7 @@ const style = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
 const LOCKED = {
     family: 'Noto Kufi Arabic',
     width: 1080,
-    // 1.5 instead of 2: Mohamed Adel approved the change on 17 December 2026 ("اتفضل")
+    // 1.5 instead of 2: product decision on 17 December 2026 (recorded in the conversation).
     // after a measurement showed the 2160px canvas paid 340-380ms of PNG encoding for
     // pixels no phone screen shows. The face, the sizes and the spacing are unchanged.
     scale: 1.5,

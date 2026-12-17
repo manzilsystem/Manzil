@@ -190,7 +190,7 @@ test('manager receipt modal exposes a guarded high-quality image export button',
 });
 
 test('receipt image renders on a 1.5x canvas and exports high-quality JPEG', () => {
-    // محمد وافق 17 ديسمبر 2026 على 1.5 بدل 2 وعلى JPEG بدل PNG: نفس التصميم بكلفة
+    // قرار المنتج 17 ديسمبر 2026: 1.5 بدل 2 وJPEG بدل PNG — نفس التصميم بكلفة
     // ترميز أقل وحجم أصغر. التصميم والخط ما اتغيروش.
     assert.match(accessSource, /RECEIPT_IMAGE_SCALE = RECEIPT_TYPE\.scale;/);
     assert.match(accessSource, /scale: 1\.5,/);

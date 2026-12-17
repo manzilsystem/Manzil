@@ -8,18 +8,21 @@ const crudSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'crud.js'), 
 
 function createHarness(result) {
     const toasts = [];
+    const shown = [];
     const sandbox = {
         console: { error() {} },
         requireManager: () => true,
         supabaseClient: { functions: { invoke: async () => result } },
         toast: message => toasts.push(message),
+        // أي محاولة لعرض الرمز بتتسجل، عشان الفشل يثبت إن مفيش رمز ظهر خالص.
+        setModalVisibility: (modal, visible) => shown.push(visible),
     };
     const app = vm.runInNewContext(
         `${crudSource}\n({ getOwnerProvisioningErrorCode, provisionOwnerAccess })`,
         sandbox,
         { filename: 'js/crud.js' }
     );
-    return { app, toasts };
+    return { app, toasts, shown };
 }
 
 test('a Supabase 409 response shows the specific account-conflict reason, not a connection error', async () => {
@@ -27,7 +30,7 @@ test('a Supabase 409 response shows the specific account-conflict reason, not a 
         status: 409,
         headers: { 'Content-Type': 'application/json' },
     });
-    const { app, toasts } = createHarness({
+    const { app, toasts, shown } = createHarness({
         data: null,
         error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context: response },
     });
@@ -35,10 +38,11 @@ test('a Supabase 409 response shows the specific account-conflict reason, not a 
     await app.provisionOwnerAccess('resident-id');
 
     assert.deepEqual(toasts, ['رقم الجوال مربوط بحساب مالك آخر.']);
+    assert.deepEqual(shown, [], 'a rejected call must never open the PIN modal');
 });
 
 test('a real fetch/network failure keeps the connection message', async () => {
-    const { app, toasts } = createHarness({
+    const { app, toasts, shown } = createHarness({
         data: null,
         error: { name: 'FunctionsFetchError', message: 'Failed to send request to Edge Function' },
     });
@@ -46,6 +50,7 @@ test('a real fetch/network failure keeps the connection message', async () => {
     await app.provisionOwnerAccess('resident-id');
 
     assert.deepEqual(toasts, ['تعذر الاتصال بـ Supabase. تحقق من الإنترنت ثم أعد المحاولة.']);
+    assert.deepEqual(shown, [], 'a failed call must never open the PIN modal');
 });
 
 
