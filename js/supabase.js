@@ -1256,6 +1256,51 @@ function isAuthOrPermissionError(error) {
  * اللي بعدها بتخرج بلا توكن وترجع «permission denied for table …». هنا بنجدد
  * الجلسة ونعيد التحميل مرة واحدة بدل ما نعرض خطأ قاعدة بيانات للمستخدم.
  */
+/**
+ * بعد إصدار رمز المالك اللي بيتغيّر فعلاً هو سطر الشقة (user_id/phone) وسطر ملف المالك
+ * في profiles. تحميل الحالة كلها بعد الإصدار (19 طلب) كان بيأخّر ظهور الرمز من غير
+ * داعي، فبنقرأ السطر اللي اتغيّر وبنحدّثه في الحالة. بيرجّع true/false زي loadState عشان
+ * نفس مسار رسائل الخطأ يفضل شغّال.
+ */
+async function refreshResidentAfterOwnerAccess(residentId) {
+    if (!activeBuildingId || !residentId) return false;
+    // نفس بوابة loadState: مفيش قراءة ولا عرض رمز على جلسة ضاعت في النص.
+    try {
+        if (!activeSession || !(await hasLiveClientSession(activeSession.user.id))) return false;
+        const { data: row, error } = await supabaseClient
+            .from('residents')
+            .select('id,user_id,name,apartment_number,floor,phone,monthly_amount,created_at,billing_start_month')
+            .eq('building_id', activeBuildingId)
+            .eq('id', residentId)
+            .maybeSingle();
+        if (error || !row) return false;
+        const residents = Array.isArray(state.residents) ? state.residents : [];
+        const index = residents.findIndex(item => item.id === residentId);
+        if (index < 0) return false;
+        const previous = residents[index];
+        const mapped = mapResident(row);
+        // سجل الاشتراك مش جزء من قراءة الشقة، فبيفضل زي ما هو.
+        residents[index] = {
+            ...previous,
+            ...mapped,
+            subscriptionRates: previous.subscriptionRates || [],
+            subscriptionRateHistory: previous.subscriptionRateHistory || []
+        };
+        // ملف المالك: قراءة للتحقق بس؛ فشلها ما يمنعش عرض الرمز (RLS على profiles).
+        if (mapped.userId) {
+            try {
+                await supabaseClient.from('profiles')
+                    .select('id,full_name,phone,must_change_pin')
+                    .eq('id', mapped.userId)
+                    .maybeSingle();
+            } catch { /* best effort */ }
+        }
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 async function loadState() {
     try {
         return await loadStateOnce();

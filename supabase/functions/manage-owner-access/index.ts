@@ -496,8 +496,14 @@ export async function handleRequest(request: Request): Promise<Response> {
     })
   }
 
-  profileWriteAttempted = true
-  const { error: upsertProfileError } = await admin.from('profiles').upsert({
+  // إعادة الإصدار لمالك مرتبط بالفعل: سطر الملف وسطر العضوية موجودين بنفس القيم،
+  // فالكتابة عليهم نداء شبكة زيادة بدون أي تغيير. بنكتب بس لما القيمة مختلفة فعلًا.
+  const profileAlreadyCurrent = profileSnapshot.full_name === resident.name
+    && profileSnapshot.phone === phone
+    && profileSnapshot.must_change_pin === true
+    && profileSnapshot.status === 'active'
+  profileWriteAttempted = !profileAlreadyCurrent
+  const { error: upsertProfileError } = profileAlreadyCurrent ? { error: null } : await admin.from('profiles').upsert({
     id: ownerUserId,
     full_name: resident.name,
     phone,
@@ -509,8 +515,9 @@ export async function handleRequest(request: Request): Promise<Response> {
   })
   if (upsertProfileError) return await failWithCompensation('profile_save_failed')
 
-  membershipWriteAttempted = true
-  const { error: membershipUpsertError } = await admin.from('building_members').upsert({
+  const membershipAlreadyLinked = previousMembership?.role === 'owner'
+  membershipWriteAttempted = !membershipAlreadyLinked
+  const { error: membershipUpsertError } = membershipAlreadyLinked ? { error: null } : await admin.from('building_members').upsert({
     building_id: membership.building_id,
     user_id: ownerUserId,
     role: 'owner',

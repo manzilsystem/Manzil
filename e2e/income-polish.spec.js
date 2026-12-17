@@ -328,12 +328,28 @@ test('payment notes can be picked quickly and appear in the manager receipt', as
         page.waitForEvent('download'),
         imageButton.click()
     ]);
-    expect(download.suggestedFilename()).toMatch(/^manzil_receipt_.*\.png$/);
+    // قرار المنتج ١٧ ديسمبر ٢٠٢٦: الإيصال بقى JPEG بجودة ٠.٩٤ على كانفس 1.5× بدل PNG على 2×.
+    // العرض المنطقي ١٠٨٠ زي ما هو، فالكانفس 1620 بكسل، والنص لسه واضح.
+    expect(download.suggestedFilename()).toMatch(/^manzil_receipt_.*\.jpg$/);
     const buffer = fs.readFileSync(await download.path());
-    expect(buffer.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect(buffer.readUInt32BE(16)).toBe(2160);
-    expect(buffer.readUInt32BE(20)).toBeGreaterThan(400);
+    expect(buffer.subarray(0, 3).toString('hex')).toBe('ffd8ff');
+    const width = (() => {
+        // عرض صورة JPEG بيتقرا من أول SOF marker (C0-CF، ما عدا C4/C8/CC).
+        let offset = 2;
+        while (offset < buffer.length - 9) {
+            if (buffer[offset] !== 0xff) { offset += 1; continue; }
+            const marker = buffer[offset + 1];
+            const length = buffer.readUInt16BE(offset + 2);
+            if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+                return buffer.readUInt16BE(offset + 7);
+            }
+            offset += 2 + length;
+        }
+        return 0;
+    })();
+    expect(width).toBe(1620);
     expect(buffer.length).toBeGreaterThan(8000);
+    expect(buffer.length).toBeLessThan(600000);
 });
 
 test('income collection stays inside the 393px mobile viewport and can be completed', async ({ page }) => {

@@ -2146,14 +2146,16 @@ async function provisionOwnerAccess(residentId, options = {}) {
             toast(messages[errorCode] || fallback, 'error');
             return;
         }
-        const loaded = await loadState();
-        if (loaded !== true) {
-            toast(linking
-                ? 'تم ربط الشقة، لكن تعذر تحديث البيانات. أعد تحميل الصفحة للتأكد من الحساب.'
-                : 'تم إنشاء الحساب، لكن لم يُعرض الرمز لتعذر التحقق من الجلسة. سجّل الدخول مجددًا وتحقق من الحساب قبل إعادة الإصدار.', 'error');
-            return;
-        }
+        // الشقة نفسها هي اللي اتغيّرت (user_id/phone). تحديثها هي بس بدل تحميل الحالة كلها
+        // بيخلّي الرمز يظهر أسرع بنفس البيانات اللي اللوحة بتقراها.
         if (linking) {
+            const linked = typeof refreshResidentAfterOwnerAccess === 'function'
+                ? await refreshResidentAfterOwnerAccess(residentId)
+                : await loadState();
+            if (linked !== true) {
+                toast('تم ربط الشقة، لكن تعذر تحديث البيانات. أعد تحميل الصفحة للتأكد من الحساب.', 'error');
+                return;
+            }
             renderAll();
             if (typeof renderSettingsOwnerAccess === 'function') renderSettingsOwnerAccess();
             toast(data?.already_linked
@@ -2161,15 +2163,32 @@ async function provisionOwnerAccess(residentId, options = {}) {
                 : 'تم ربط الشقة بحساب المالك. نفس الرقم السري بيفتح الشقتين، وكل شقة حسابها لوحدها.', 'success');
             return;
         }
+        // الرمز وصل في رد الدالة نفسه، ومفيش قراءة تانية بتغيّره: بيتعرض فورًا،
+        // وتحديث الشقة ورسم الشاشات بيمشي بعده في الخلفية بدل ما يحبس الرمز.
+        showOwnerTempPin(targetResident, data);
+        const refresh = typeof refreshResidentAfterOwnerAccess === 'function'
+            ? refreshResidentAfterOwnerAccess(residentId)
+            : loadState();
+        Promise.resolve(refresh).then(ok => {
+            if (ok !== true) {
+                toast('تم إصدار الرمز، لكن تعذر تحديث الشقة في الشاشة. أعد تحميل الصفحة قبل إعادة الإصدار.', 'error');
+                return;
+            }
+            renderAll();
+            if (typeof renderSettingsOwnerAccess === 'function') renderSettingsOwnerAccess();
+        }, () => {
+            toast('تم إصدار الرمز، لكن تعذر تحديث الشقة في الشاشة. أعد تحميل الصفحة قبل إعادة الإصدار.', 'error');
+        });
     } catch (error) {
         console.error('Owner provisioning refresh failed:', error);
         toast('تم إنشاء الحساب لكن تعذر تحديث البيانات. أعد تحميل الصفحة قبل متابعة العمل.', 'error');
-        return;
     }
-    renderAll();
-    if (typeof renderSettingsOwnerAccess === 'function') renderSettingsOwnerAccess();
+}
+
+// الرمز المعروض هو اللي رجع من الدالة في نفس النداء (data.temporary_pin)، مش قيمة محفوظة.
+function showOwnerTempPin(resident, data) {
     const phoneDisplay = /** @type {any} */ (document.getElementById('ownerTempPinPhone'));
-    const resident = targetResident;
+    if (!phoneDisplay) return;
     phoneDisplay.textContent = data.phone;
     phoneDisplay.dataset.phone = data.phone;
     phoneDisplay.dataset.apartmentNumber = resident?.apartmentNumber || '';
