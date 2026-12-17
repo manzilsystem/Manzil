@@ -4,12 +4,17 @@ const { loadShell } = require('./helpers');
 // تصدير CSV ما بيسكتش: الملف بينزل والرسالة بتأكد للمستخدم إن التصدير حصل.
 // البديل القديم كان بيقفل نص الرسالة حرفيًا جوّه جسم كل دالة تصدير.
 
-// التقارير اللي زرار الـCSV بتاعها بيتفعّل من غير معاينة يدوية. الباقي (كشوف الملاك، سلوك السداد،
-// انحراف المصروفات، طرق الدفع، منحنى التحصيل، توقعات الخزنة) أزراره disabled لحد ما المستخدم يعمل
-// «معاينة»، فلازم خطوة إضافية في الاختبار — مسجّلة كشغل باقي.
+// زرار الـCSV في كل تقرير بيفضل disabled لحد ما المستخدم يضغط «معاينة» جوه البلوك بتاعه،
+// فكل تقرير بيعرّف معاه اسم دالة المعاينة اللي بتفعّله. apartments وcashflow بيتفعّلوا لوحدهم.
 const REPORTS = [
-    ['apartments', 'apartmentsPanel'],
-    ['cashflow', 'cashFlowPanel']
+    ['apartments', 'apartmentsPanel', null],
+    ['cashflow', 'cashFlowPanel', null],
+    ['ownerStatements', 'ownerStatementsPanel', 'generateOwnerStatementsReport'],
+    ['paymentBehavior', 'paymentBehaviorPanel', 'generatePayerBehaviorReport'],
+    ['expenseVariance', 'expenseVariancePanel', 'generateExpenseVarianceReport'],
+    ['paymentMethods', 'paymentMethodsPanel', 'generatePaymentMethodsReport'],
+    ['collectionCurve', 'collectionCurvePanel', 'generateCollectionCurveReport'],
+    ['cashForecast', 'cashForecastPanel', 'generateCashForecastReport']
 ];
 
 async function openReport(page, nav) {
@@ -32,9 +37,35 @@ async function openReport(page, nav) {
     await page.waitForTimeout(1500);
 }
 
-for (const [nav, panel] of REPORTS) {
+for (const [nav, panel, previewAction] of REPORTS) {
     test(`the ${nav} CSV export tells the user it exported`, async ({ page }) => {
         await openReport(page, nav);
+        if (previewAction) {
+            const previewed = await page.evaluate(({ panelId, action }) => {
+                const block = document.getElementById(panelId);
+                if (!block || block.classList.contains('hidden')) return 'panel hidden';
+                const button = [...block.querySelectorAll(`[data-action="${action}"]`)].find(node => node.offsetParent !== null);
+                if (!button) return 'no visible preview button';
+                button.click();
+                return 'ok';
+            }, { panelId: panel, action: previewAction });
+            expect(previewed, `the «معاينة» button must run for ${nav}`).toBe('ok');
+            await page.waitForTimeout(2500);
+        }
+        // الترتيب مقصود: الرسالة بعد ما الملف ينزل، عشان ما نقولش «تم» لتصدير فشل.
+        await page.evaluate(() => {
+            window.__exportSteps = [];
+            const originalDownload = window.downloadCsv;
+            window.downloadCsv = function (...args) {
+                window.__exportSteps.push('download');
+                return originalDownload.apply(this, args);
+            };
+            const originalToast = window.toast;
+            window.toast = function (...args) {
+                if (String(args[0] || '').includes('تم تصدير')) window.__exportSteps.push('toast');
+                return originalToast.apply(this, args);
+            };
+        });
         const opened = await page.evaluate((panelId) => {
             const panel = document.getElementById(panelId);
             const row = panel && panel.querySelector('.report-actions');
@@ -53,7 +84,9 @@ for (const [nav, panel] of REPORTS) {
             return true;
         });
         expect(clicked, 'the CSV option must exist for this report').toBe(true);
-        const toast = page.locator('.ds-toast', { hasText: 'تم تصدير' });
+        const toast = page.locator('.ds-toast', { hasText: 'تم تصدير' }).first();
         await expect(toast).toBeVisible({ timeout: 10_000 });
+        const steps = await page.evaluate(() => window.__exportSteps);
+        expect(steps, 'the file must be downloaded before the success message').toEqual(['download', 'toast']);
     });
 }
