@@ -276,12 +276,20 @@ function serviceHeaders(serviceRoleKey: string): Record<string, string> {
   return { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' }
 }
 
-/** Production backend: plain PostgREST and Auth calls (no supabase-js in the bundle). */
+/**
+ * Production backend: plain PostgREST and Auth calls (no supabase-js in the bundle).
+ *
+ * clientUserAgent: الـuser-agent بتاع الجهاز اللي بيسجّل الدخول. الدالة بتشتغل على
+ * السيرفر، فـGoTrue بيشوف Deno لو ما اتبعتش، وكل الجلسات تبقى من غير جهاز معروف
+ * وقسم «الأجهزة» ما يقدرش يقول مين داخل من فين. بنبعته عشان الجلسة تتسجل بالجهاز
+ * الحقيقي (auth.sessions.user_agent) من غير جدول زيادة ولا تتبع إضافي.
+ */
 export function fetchBackend(
   supabaseUrl: string,
   serviceRoleKey: string,
   publishableKey: string,
   auditActor?: { id: string; name?: string | null },
+  clientUserAgent?: string | null,
 ): Backend {
   // كل طلب بمفتاح الخدمة بيحمّل مين اللي طلبه، عشان السجل الأمني مايسجلش «النظام»
   // وهو مش النظام. لو الفاعل مش معروف، مش بنبعت هيدر ونبني على JWT لو موجود.
@@ -328,8 +336,11 @@ export function fetchBackend(
       (await rpc('owner_pin_repair_acquire', { p_user_id: userId, p_version: version })) === true,
     releaseRepair: async (userId, version) => { await rpc('owner_pin_repair_release', { p_user_id: userId, p_version: version }) },
     signIn: async (email, password) => {
+      const headers: Record<string, string> = { apikey: publishableKey, 'Content-Type': 'application/json' }
+      const userAgent = String(clientUserAgent || '').trim().slice(0, 512)
+      if (userAgent) headers['user-agent'] = userAgent
       const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
-        method: 'POST', headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+        method: 'POST', headers,
         body: JSON.stringify({ email, password }),
       })
       let body: Record<string, unknown> | null = null

@@ -1,5 +1,5 @@
 // @ts-check
-const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','notifications','account','security','abdo'];
+const SETTINGS_TABS = ['building','payments','subscriptions','appearance','backup','receipts','reminders','notifications','account','devices','security','abdo'];
 function updateSettingsMessageCounter(inputId, counterId, maxLength) {
     const input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.getElementById(inputId));
     const counter = /** @type {HTMLElement | null} */ (document.getElementById(counterId));
@@ -70,7 +70,7 @@ const SETTINGS_THEME_NAMES = { dark:'ليلي', light:'نهاري' };
 const SETTINGS_SECTION_ICONS = {
     building:'fa-building', payments:'fa-wallet', subscriptions:'fa-calendar-check',
     appearance:'fa-palette', backup:'fa-cloud-arrow-up', receipts:'fa-receipt',
-    reminders:'fa-bell', account:'fa-user-shield', abdo:'fa-user-tie'
+    reminders:'fa-bell', account:'fa-user-shield', devices:'fa-mobile-screen-button', abdo:'fa-user-tie'
 };
 
 function syncSettingsWorkspace(tab) {
@@ -189,15 +189,16 @@ function switchSettingsTab(tab) {
     document.getElementById('settingsOverview')?.classList.add('hidden');
     document.getElementById('settingsSectionToolbar')?.classList.remove('hidden');
     // تاب «عم عبده» وتاب «الحساب والصلاحيات» مافيهمش أي حقل بيتحفظ، فزر الحفظ بيتشال فيهم.
-    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account' || tab === 'security');
+    document.getElementById('settingsSaveButton')?.classList.toggle('hidden', tab === 'abdo' || tab === 'account' || tab === 'security' || tab === 'devices');
     document.querySelector('.settings-footer')?.classList.remove('settings-footer-overview');
     const titles = {
         building: 'بيانات العمارة', payments: 'طرق التحصيل', subscriptions: 'الاشتراكات',
         appearance: 'المظهر والثيمات', backup: 'النسخ الاحتياطي', receipts: 'الإيصالات',
-        reminders: 'التذكيرات', notifications: 'الإشعارات', account: 'الحساب والصلاحيات', security: 'الأمان', abdo: 'عم عبده'
+        reminders: 'التذكيرات', notifications: 'الإشعارات', account: 'الحساب والصلاحيات', devices: 'الأجهزة', security: 'الأمان', abdo: 'عم عبده'
     };
     if (tab === 'backup') loadSettingsBackupSummary();
     if (tab === 'account') renderSettingsOwnerAccess();
+    if (tab === 'devices' && typeof loadSettingsDevices === 'function') loadSettingsDevices();
     if (tab === 'security') window.manzilMfa?.renderSettings();
     if (tab === 'notifications') loadNotificationPreferences();
     const title = titles[tab];

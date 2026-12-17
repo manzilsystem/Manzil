@@ -184,7 +184,7 @@ export async function handleRequest(request: Request): Promise<Response> {
   const userId = String(profile.id)
   const email = authEmailForPhone(phone)
   const outcome = await loginOwner(
-    fetchBackend(supabaseUrl, serviceRoleKey, publishableKey),
+    fetchBackend(supabaseUrl, serviceRoleKey, publishableKey, undefined, request.headers.get('user-agent')),
     { userId, email, pin, pepper: getPepper() },
   )
   if (outcome.kind === 'invalid') return json(401, { error: 'invalid_credentials' })
