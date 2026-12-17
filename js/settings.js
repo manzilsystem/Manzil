@@ -648,7 +648,10 @@ function openBackupFromSettings() {
 
 function renderAppVersionLine() {
     const authLine = document.getElementById('authVersionLabel');
-    if (authLine) authLine.textContent = 'الإصدار ' + (currentVersionLabel() || '—');
+    if (authLine) {
+        const release = typeof currentReleaseId === 'function' ? currentReleaseId() : '';
+        authLine.textContent = 'الإصدار ' + (currentVersionLabel() || '—') + (release ? ' · ' + release : '');
+    }
     const line = document.getElementById('settingsAppVersion');
     if (!line) return;
     const stamp = readReleaseStamp() || stampCurrentRelease();
