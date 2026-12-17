@@ -1802,6 +1802,8 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
    نص الشاشة بس (١٩٥px على ٣٩٠) والتوست الطويل كان بيتقصّ على سطرين وتلات. width
    max-content بيدّي التوست عرضه الطبيعي لحد max-width، فالسطر يطول على الموبايل
    بدل ما يتكسّر، وعلى الديسكتوب مفيش تغيير لأن المحتوى أصغر من نص الشاشة. */
+/* توست المالك بيفضل تحت الشاشة حتى لو فيه شيت مفتوح، فمايغطّيش العنوان ولا زر الإغلاق. */
+body.owner-mode.modal-open #toastContainer { top: auto; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
 #toastContainer { width: max-content; max-width: min(90vw, 32rem); }
 #toastContainer .ds-toast { max-width: min(90vw, 32rem); }
 #toastContainer .ds-toast--stack { flex-direction: column; align-items: stretch; }

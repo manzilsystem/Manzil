@@ -40,10 +40,12 @@ async function seed(page, role) {
     }, role);
 }
 
-test('an apartment with no subscription says so in MSA and keeps the report button quiet', async ({ page }) => {
+test('an apartment with no subscription says so in MSA and offers no payment report', async ({ page }) => {
     await seed(page, 'owner');
     await expect(page.locator('.ow-ring-number')).toHaveText('مفيش');
-    await expect(page.locator('.ow-cta [data-action="openOwnerPaymentReport"]')).toHaveClass(/ow-btn-quiet/);
+    // مفيش مستحق ⇒ مفيش زر بلاغ خالص، وبدله سطر بيشرح.
+    await expect(page.locator('.ow-cta [data-action="openOwnerPaymentReport"]')).toHaveCount(0);
+    await expect(page.locator('.ow-cta')).toContainText('مفيش مبلغ مستحق عليك دلوقتي');
     await page.locator('.ow-cta').scrollIntoViewIfNeeded();
     await page.locator('.ow-cta').screenshot({ path: `${SHOT_DIR}/owner-cta-360.png` });
 });
