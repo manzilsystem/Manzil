@@ -789,13 +789,15 @@ test('payment-method shares in the period report add up to 100 on screen and in 
     assert.match(calls.download.content, /"24800","65"/);
 });
 
-// الـfixture ده payload حقيقي اتقري من الإنتاج (private.get_period_report) لبرج الهدي، ديسمبر ٢٠٢٦.
+// الـfixture ده payload صناعي بنفس شكل رد private.get_period_report: نفس عدد الشقق
+// (١٩ عليها مستحق: ١١ دفعت و٨ ما دفعتش) ونفس الحقول بالظبط، وأرقام المبالغ متولّفة
+// عشان مايبقاش فيه أي رقم من بيانات الإنتاج في الريبو.
 // الغرض: نتأكد إن عدّادات الـRPC وعدّادات العميل الاتنين متطابقين على نفس الشهر، والفرق صفر.
-const productionDecemberPayload = require('./fixtures/period-report-2026-12-rpc.json');
+const syntheticDecemberPayload = require('./fixtures/period-report-synthetic-2026-12-rpc.json');
 
-function productionDecemberState() {
-    // ١١ شقة دفعت كامل المستحق (٦×٢٠٠ + ٥×١٤٠ = ١٩٠٠)، و٨ شقق مستحقها ١٥٠ وما دفعتش (١٢٠٠).
-    const paidAmounts = [200, 200, 200, 200, 200, 200, 140, 140, 140, 140, 140];
+function syntheticDecemberState() {
+    // ١١ شقة دفعت كامل المستحق (٦×٥٠٠ + ٥×٢٠٠ = ٤٠٠٠)، و٨ شقق مستحقها ٢٥٠ وما دفعتش (٢٠٠٠).
+    const paidAmounts = [500, 500, 500, 500, 500, 500, 200, 200, 200, 200, 200];
     const residents = [];
     const income = [];
     paidAmounts.forEach((amount, index) => {
@@ -803,19 +805,19 @@ function productionDecemberState() {
         income.push({ id: 'p' + index, residentId: 'paid' + index, month: 'ديسمبر 2026', amount, paymentMethod: 'instapay' });
     });
     for (let index = 0; index < 8; index += 1) {
-        residents.push({ id: 'unpaid' + index, name: 'متأخر ' + index, apartmentNumber: String(12 + index), monthlyAmount: 150, createdAt: '2026-01-01T00:00:00.000Z' });
+        residents.push({ id: 'unpaid' + index, name: 'متأخر ' + index, apartmentNumber: String(12 + index), monthlyAmount: 250, createdAt: '2026-01-01T00:00:00.000Z' });
     }
     return {
         residents,
         income,
-        expenses: [{ id: 'e1', month: 'ديسمبر 2026', title: 'كهرباء', amount: 1000, category: 'مرافق' }],
+        expenses: [{ id: 'e1', month: 'ديسمبر 2026', title: 'كهرباء', amount: 600, category: 'مرافق' }],
         adjustments: []
     };
 }
 
-test('production December counters: the RPC payload and the client model agree with zero difference', async () => {
-    const dbMonth = productionDecemberPayload.months[0];
-    const state = productionDecemberState();
+test('synthetic December counters: the RPC payload and the client model agree with zero difference', async () => {
+    const dbMonth = syntheticDecemberPayload.months[0];
+    const state = syntheticDecemberState();
     const harness = loadReport({ state, from: 'ديسمبر 2026', to: 'ديسمبر 2026', currentMonth: 'ديسمبر 2026' });
     const client = harness.sandbox.getMonthCollectionStats('ديسمبر 2026');
     assert.equal(dbMonth.expectedCents, client.dueCents, 'المستحق');
@@ -835,7 +837,7 @@ test('production December counters: the RPC payload and the client model agree w
     assert.equal(month.paidUnits, 11);
     assert.equal(month.partialUnits, 0);
     assert.equal(month.unpaidUnits, 8);
-    assert.equal(month.rate, 61);
+    assert.equal(month.rate, 67);
     assert.equal(report.totals.paidUnits, 11);
     assert.equal(report.totals.unpaidUnits, 8);
     const html = harness.app.renderPeriodReportHtml(report);
@@ -843,25 +845,25 @@ test('production December counters: the RPC payload and the client model agree w
     assert.match(html, /شقق ما دفعتش/);
 });
 
-test('the production December payload renders shares that add up to 100', async () => {
+test('the synthetic December payload renders shares that add up to 100', async () => {
     const harness = loadReport({
-        state: productionDecemberState(), from: 'ديسمبر 2026', to: 'ديسمبر 2026', currentMonth: 'ديسمبر 2026',
-        rpcResult: { data: productionDecemberPayload, error: null }
+        state: syntheticDecemberState(), from: 'ديسمبر 2026', to: 'ديسمبر 2026', currentMonth: 'ديسمبر 2026',
+        rpcResult: { data: syntheticDecemberPayload, error: null }
     });
     harness.app.generatePeriodReport();
     await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
     const html = harness.elements.periodReportPreview.innerHTML;
     assert.equal(html.includes('مصدر الحساب: قاعدة البيانات'), true, 'التقرير لازم يتبنى من بيانات القاعدة');
-    // الـRPC بيرجّع ٥٨/٣٢/١١ = ١٠١ من التقريب العادي؛ الشاشة لازم تعرض ٥٨/٣٢/١٠ = ١٠٠.
+    // الـRPC بيرجّع ٥٨/٣٢/١١ = ١٠١ من التقريب العادي (٥٧٫٥٪ و١٠٫٥٪)؛ الشاشة لازم تعرض ٥٧/٣٢/١١ = ١٠٠.
     const blockStart = html.indexOf('التحصيل حسب الطريقة');
     const tableStart = html.indexOf('<table', blockStart);
     const table = html.slice(tableStart, html.indexOf('</table>', tableStart));
     const rows = (table.match(/<tbody[\s\S]*?<\/tbody>/) || [''])[0].split('<tr').slice(1).map(cellRow => __tableCells(cellRow));
     const shares = rows.map(cellRow => __toNumber(cellRow[2]));
-    assert.deepEqual(shares, [58, 32, 10]);
+    assert.deepEqual(shares, [57, 32, 11]);
     assert.equal(shares.reduce((total, value) => total + value, 0), 100);
-    __assertShareColumnsSumTo100(html, 'تقرير الفترة (بيانات ديسمبر الحقيقية)');
+    __assertShareColumnsSumTo100(html, 'تقرير الفترة (بيانات ديسمبر التجريبية)');
 });
 
 // ===== البند ٨: الربح التشغيلي =====

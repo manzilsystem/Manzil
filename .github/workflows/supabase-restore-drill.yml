@@ -6,6 +6,9 @@ name: Restore drill — prove the newest backup really restores
 # اللي اتسجلت وقت النسخ نفسها في manifest.json. لو أي جدول ناقص صف واحد أو RLS
 # اتقفل على أي جدول، الـjob بيفشل.
 #
+# مخرجات الـjob مابتذكرش أي عدد من الإنتاج: النتيجة مطابق/غير مطابق وأسماء الجداول
+# اللي فيها فرق بس. الأعداد نفسها بتفضل في $RUNNER_TEMP ومابتتطبعش ومابتتنشرش.
+#
 # مفيش أي سر من أسرار قاعدة البيانات هنا: النسخة بتتنزل من الريبو الخاص بتوكن
 # BACKUP_REPO_TOKEN، والاستعادة بتحصل في قاعدة بيانات مؤقتة على الـrunner.
 
@@ -140,13 +143,11 @@ jobs:
             psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
               --no-password --quiet --tuples-only --no-align -v ON_ERROR_STOP=1 \
               -f /work/restored.sql > "$RUNNER_TEMP/restored.json"
-          cat "$RUNNER_TEMP/restored.json"
           auth_users="$(docker run --rm --network host -e PGPASSWORD=postgres postgres:17-alpine \
             psql --host=127.0.0.1 --port=5432 --username=postgres --dbname=restore_drill \
               --no-password --quiet --tuples-only --no-align -c 'select count(*) from auth.users' 2>/dev/null || echo 0)"
           case "$auth_users" in ''|*[!0-9]*) auth_users=0 ;; esac
           echo "AUTH_USERS=$auth_users" >> "$GITHUB_ENV"
-          echo "auth users restored: $auth_users"
 
       - name: Compare with the manifest captured at dump time
         run: |
@@ -172,7 +173,7 @@ jobs:
               continue;
             }
             if (Number(got[table]) < Number(count)) {
-              problems.push(`الجدول ${table}: متوقع ${count} صف على الأقل، اتلقى ${got[table]}`);
+              problems.push(`الجدول ${table}: عدد الصفوف المستعادة أقل من المانيفست`);
             }
           }
 
@@ -183,31 +184,30 @@ jobs:
           const authExpected = Number((manifest.auth || {}).users || 0);
           const authGot = Number(process.env.AUTH_USERS || 0);
           if (authExpected > 0 && authGot < authExpected) {
-            problems.push(`حسابات الدخول: متوقع ${authExpected} على الأقل، اتلقى ${authGot}`);
+            problems.push('حسابات الدخول: العدد المستعاد أقل من المانيفست');
           }
 
           if (Number(restored.policies) < 60) {
-            problems.push(`عدد السياسات المستعادة ${restored.policies} أقل من المتوقع (60)`);
+            problems.push('عدد السياسات المستعادة أقل من الحد الأدنى المتفق عليه');
           }
 
-          const tables = Object.keys(expected).length;
-          const rows = Object.values(expected).reduce((sum, n) => sum + Number(n), 0);
-          const added = Object.entries(got)
-            .filter(([table, count]) => table in expected && Number(count) > Number(expected[table]))
-            .map(([table, count]) => `${table} +${Number(count) - Number(expected[table])}`);
+          // أعداد الإنتاج (حسابات، صفوف، جداول) مابتتطبعش ومابتتحفظش ومابتتنشرش:
+          // اللي بيطلع بره الـrunner هو النتيجة (مطابق/غير مطابق) وأسماء الجداول اللي
+          // فيها فرق بس. التفاصيل الرقمية بتتحفظ في $RUNNER_TEMP اللي بيموت مع الـjob.
+          const affected = [...new Set(problems
+            .map(item => (item.match(/^الجدول (\S+)/) || [])[1])
+            .filter(Boolean))];
 
           fs.writeFileSync(`${dir}/drill-summary.md`,
-            `# Restore drill\n\n- النسخة: ${process.env.BACKUP_TAG}\n- جداول متوقعة: ${tables} · صفوف: ${rows}\n` +
-            `- سياسات مستعادة: ${restored.policies}\n- RLS مقفول: ${(restored.rls_disabled || []).length}\n` +
-            `- حسابات دخول: ${authGot} (متوقع ${authExpected} على الأقل)\n` +
-            `- صفوف اتضافت بعد لحظة العد: ${added.length ? added.join(', ') : 'مفيش'}\n` +
-            `- النتيجة: ${problems.length ? 'FAIL' : 'PASS'}\n`);
+            `# Restore drill\n\n- النسخة: ${process.env.BACKUP_TAG}\n` +
+            `- النتيجة: ${problems.length ? 'FAIL' : 'PASS'}\n` +
+            (affected.length ? `- جداول فيها فرق: ${affected.join(', ')}\n` : ''));
 
           if (problems.length) {
             console.error(problems.join('\n'));
             process.exit(1);
           }
-          console.log(`PASS: ${tables} tables, ${rows} rows restored and matched the manifest`);
+          console.log('PASS: the restored database matches the manifest');
           NODE
 
       - name: Publish the drill result
