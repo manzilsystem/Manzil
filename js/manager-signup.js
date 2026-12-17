@@ -115,12 +115,19 @@ async function resolveMemberlessSignupMessage(session) {
 }
 
 // ---- شاشة طلبات التفعيل (لأي مدير نشط) ----
+// إنشاء مبنى جديد من الموافقة لصاحب المنصة بس (نفس شرط الدالة في قاعدة البيانات).
+let signupCanCreateBuilding = false;
+
 async function refreshSignupAdminEntry() {
     const button = document.getElementById('signupAdminBtn');
     if (!button) return;
     let isManager = false;
     try { isManager = typeof currentUserRole !== 'undefined' && currentUserRole === 'manager'; } catch (error) { isManager = false; }
     button.classList.toggle('hidden', !isManager);
+    signupCanCreateBuilding = false;
+    if (isManager && typeof PlatformData !== 'undefined' && PlatformData.isPlatformAdmin) {
+        try { signupCanCreateBuilding = await PlatformData.isPlatformAdmin(); } catch (error) { signupCanCreateBuilding = false; }
+    }
 }
 
 function renderSignupRequests(rows) {
@@ -133,8 +140,9 @@ function renderSignupRequests(rows) {
                 <p class="text-sm font-bold truncate">${esc(row.full_name || '—')}</p>
                 <p class="text-xs text-slate-400 truncate"><span dir="ltr">${esc(row.phone || '—')}</span></p>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-on="click" data-action="decideSignupRequest" data-args='${esc(JSON.stringify([String(row.id), 'activate']))}' class="min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold">تفعيل</button>
+            <div class="grid ${signupCanCreateBuilding ? 'grid-cols-3' : 'grid-cols-2'} gap-2">
+                <button type="button" data-on="click" data-action="decideSignupRequest" data-args='${esc(JSON.stringify([String(row.id), 'activate']))}' class="min-h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold">ضم على مبناي</button>
+                ${signupCanCreateBuilding ? `<button type="button" data-on="click" data-action="decideSignupRequest" data-args='${esc(JSON.stringify([String(row.id), 'new_building', String(row.full_name || '')]))}' class="min-h-11 rounded-xl border border-indigo-400/50 text-indigo-300 text-xs font-bold">مبنى جديد له</button>` : ''}
                 <button type="button" data-on="click" data-action="decideSignupRequest" data-args='${esc(JSON.stringify([String(row.id), 'reject']))}' class="min-h-11 rounded-xl border border-rose-500/40 text-rose-400 text-xs font-bold">رفض</button>
             </div>
         </div>`).join('');
@@ -247,18 +255,49 @@ async function loadSignupRequests() {
     }
 }
 
-async function decideSignupRequest(requestId, action) {
+const SIGNUP_DECISION_ERRORS = {
+    no_pending_request: 'الطلب ده اتحسم قبل كده. حدّث القائمة.',
+    platform_admin_only: 'إنشاء مبنى جديد من الموافقة لصاحب المنصة بس.',
+    not_a_manager: 'مش مسموح لك توافق على طلبات التسجيل.',
+    invalid_mode: 'اختيار غير معروف. حدّث الصفحة وحاول تاني.',
+    invalid_building_name: 'اسم المبنى غير صالح.'
+};
+
+async function decideSignupRequest(requestId, action, fullName = '') {
     if (managerSignupBusy) return;
     if (typeof requireOnlineForWrite === 'function' && !requireOnlineForWrite()) return;
     const activate = action === 'activate';
-    if (!confirm(activate ? 'هيتفعّل الحساب وهينضم مدير معاك على نفس مبناك. متابعة؟' : 'هيتم رفض الطلب. متابعة؟')) return;
+    const newBuilding = action === 'new_building';
+    let chosenName = '';
+    if (!activate && !newBuilding) {
+        if (!confirm('هيتم رفض الطلب. متابعة؟')) return;
+    } else if (newBuilding) {
+        const suggested = `مبنى ${String(fullName || '').trim()}`.trim();
+        const name = prompt('اسم المبنى الجديد اللي هيتعمل للمدير ده:', suggested);
+        if (name === null) return;
+        const trimmed = String(name || '').trim();
+        if (trimmed.length < 2) { toast('اكتب اسم مبنى (حرفين على الأقل).', 'error'); return; }
+        if (!confirm(`هيتعمل مبنى جديد «${trimmed}» للمدير ده، ومش هينضم لمبناك. متابعة؟`)) return;
+        chosenName = trimmed;
+    } else if (!confirm('هيتفعّل الحساب وهينضم مدير معاك على نفس مبناك. متابعة؟')) {
+        return;
+    }
     managerSignupBusy = true;
     try {
-        const { data, error } = await supabaseClient.rpc('respond_manager_activation', { target_user: requestId, approve: activate });
+        const payload = { target_user: requestId, approve: activate || newBuilding };
+        if (newBuilding) {
+            payload.mode = 'new_building';
+            payload.building_name = chosenName;
+        }
+        const { data, error } = await supabaseClient.rpc('respond_manager_activation', payload);
         if (error || data?.ok !== true) {
-            toast(data?.error === 'no_pending_request' ? 'الطلب ده اتحسم قبل كده. حدّث القائمة.' : 'تعذر تنفيذ القرار. حدّث القائمة وحاول تاني.', 'error');
+            toast(SIGNUP_DECISION_ERRORS[data?.error] || 'تعذر تنفيذ القرار. حدّث القائمة وحاول تاني.', 'error');
+        } else if (data.mode === 'new_building') {
+            toast('اتعمل مبنى جديد للمدير ده واتفعّل حسابه');
+        } else if (activate) {
+            toast('تم التفعيل وضم المدير لمبناك');
         } else {
-            toast(activate ? 'تم التفعيل وضم المدير لمبناك' : 'تم رفض الطلب');
+            toast('تم رفض الطلب');
         }
     } finally {
         managerSignupBusy = false;

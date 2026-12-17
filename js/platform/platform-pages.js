@@ -8,7 +8,7 @@
     const PAGE_SIZE = 10;
     const THEME_KEY = 'manzil:platform:theme';
 
-    const ui = { page: 'properties', mode: 'att', tab: 'all', pageNo: 1, accountsTab: 'managers', query: '' };
+    const ui = { page: 'properties', mode: 'att', tab: 'all', pageNo: 1, accountsTab: 'managers', query: '', notice: null };
     let isAdmin = false;
     let model = null;
     let busy = false;
@@ -245,12 +245,37 @@
 
     /* ---------------- صفحة العقارات ---------------- */
 
+    /* قايمة التجهيز: عقار واحد لكل كارت، و«٣ من ٥ خلصوا» فوق، وكل بند ناقص جنبه
+       سطر بيقول المدير يكمّله من فين في التطبيق. قراءة بس — مفيش أي زر كتابة هنا. */
+    function setupCard(building) {
+        const summary = building.setupSummary || { done: 0, total: 0, ready: false, text: '' };
+        const items = Array.isArray(building.setup) ? building.setup : [];
+        return `<div class="pf-setup${summary.ready ? ' is-ready' : ''}">
+            <div class="pf-setup__head">
+                <div><b>${esc(building.name)}</b><i>${esc(building.city || 'من غير منطقة')}</i></div>
+                <span class="pf-setup__count">${esc(summary.text)}</span>
+            </div>
+            <ul class="pf-setup__items">
+                ${items.map(item => `<li class="pf-setup__item ${item.ok ? 'is-done' : 'is-missing'}">
+                    <i class="pf-setup__mark" aria-hidden="true">${item.ok ? '✓' : '!'}</i>
+                    <div><b>${esc(item.label)}</b>${item.ok ? '' : `<span>${esc(item.hint)}</span>`}</div>
+                </li>`).join('')}
+            </ul>
+        </div>`;
+    }
+
+    function setupList(items) {
+        if (!items.length) return '<p class="pf-empty">كل العقارات جاهزة — مفيش حاجة ناقصة.</p>';
+        return `<div class="pf-setup-list">${items.map(setupCard).join('')}</div>`;
+    }
+
     function propertiesPage() {
         const m = view();
         const list = C.filterBuildings(m.buildings, ui.query);
         const top = C.topBuildings(list, ui.mode, 3);
         const attentionList = list.filter(building => building.followups.length > 0);
-        const filtered = ui.tab === 'attention' ? attentionList : list;
+        const setupPending = list.filter(building => building.setupSummary && !building.setupSummary.ready);
+        const filtered = ui.tab === 'setup' ? setupPending : (ui.tab === 'attention' ? attentionList : list);
         const page = C.paginate(filtered, ui.pageNo, PAGE_SIZE);
         const chips = filtered.reduce((acc, building) => {
             acc.apartments += building.apartments;
@@ -262,7 +287,7 @@
         }, { apartments: 0, active: 0, suspended: 0, due: 0, paid: 0 });
         const rate = chips.due > 0 ? Math.round((chips.paid / chips.due) * 100) : null;
         const rows = page.items.map(building => `<tr>
-            <td><b>${esc(building.name)}</b></td>
+            <td><b>${esc(building.name)}</b><i class="pf-sub">${esc(building.setupSummary ? building.setupSummary.text : '')}</i></td>
             <td class="pf-mut">${esc(building.city || '—')}</td>
             <td>${C.ar(building.apartments)}</td>
             <td>${C.ar(building.active)}</td>
@@ -271,7 +296,11 @@
             <td>${statusChip(building.status)}</td>
             <td>${canOpenBuilding(building.id) ? `<button type="button" class="pf-act" data-pf-open-app="residents" data-pf-open-building="${esc(building.id)}">فتح</button>` : '<span class="pf-mut">—</span>'}</td>
         </tr>`).join('');
+        const notice = ui.notice && ui.notice.text
+            ? `<div class="pf-notice" role="status">${esc(ui.notice.text)}</div>`
+            : '';
         return `
+        ${notice}
         <div class="pf-chrow">
             <h2>${topTitle(list.length)}</h2>
             <div class="pf-seg" role="group" aria-label="ترتيب العقارات">
@@ -283,11 +312,14 @@
         <div class="pf-cards">${top.map(propertyCard).join('')}</div>
         <div class="pf-cols">
             <div class="pf-panel">
-                <div class="pf-phead"><h3>العقارات <span>${C.ar(list.length)}</span></h3></div>
+                <div class="pf-phead"><h3>العقارات <span>${C.ar(list.length)}</span></h3>
+                    <button type="button" class="pf-new" data-pf-new-building><i class="fa-solid fa-plus" aria-hidden="true"></i> عقار جديد</button>
+                </div>
                 <div class="pf-toolsrow">
                     <div class="pf-tabbar">
                         ${tabButton('all', 'كل العقارات', list.length, ui.tab === 'all', 'data-pf-tab')}
                         ${tabButton('attention', 'تحتاج متابعة', attentionList.length, ui.tab === 'attention', 'data-pf-tab')}
+                        ${tabButton('setup', 'التجهيز', setupPending.length, ui.tab === 'setup', 'data-pf-tab')}
                     </div>
                     <div class="pf-chips">
                         <div class="pf-kp"><i>شقق</i><b>${C.ar(chips.apartments)}</b></div>
@@ -296,10 +328,10 @@
                         <div class="pf-kp"><i>التحصيل</i><b>${C.pct(rate)}</b></div>
                     </div>
                 </div>
-                <div class="pf-tablewrap"><table class="pf-t">
+                ${ui.tab === 'setup' ? setupList(page.items) : `<div class="pf-tablewrap"><table class="pf-t">
                     <thead><tr><th>العقار</th><th>المنطقة</th><th>شقق</th><th>نشطة</th><th>معلّقة</th><th>التحصيل</th><th>الحالة</th><th></th></tr></thead>
                     <tbody>${rows || '<tr><td colspan="8" class="pf-empty">مفيش عقارات مطابقة</td></tr>'}</tbody>
-                </table></div>
+                </table></div>`}
                 ${paginationHtml(page)}
             </div>
             <div class="pf-side">${collectionCard()}${attentionCard(m.followups, 4)}</div>
@@ -410,6 +442,136 @@
         </tr>`;
     }
 
+    /* ---------------- عقار جديد ---------------- */
+
+    function newBuildingEl(id) { return document.getElementById(id); }
+
+    function setNewBuildingNote(message, tone) {
+        const box = newBuildingEl('pfNewBuildingNote');
+        if (!box) return;
+        box.textContent = message || '';
+        box.hidden = !message;
+        box.dataset.tone = tone || 'error';
+    }
+
+    /* المدير الأساسي بيتعرف من رقم الجوال على حسابات المنصة — الحساب لازم يكون موجود
+       ونشط، والإنشاء نفسه بياخد معرّف الحساب مش رقم مكتوب. */
+    function managerMatchForPhone() {
+        const input = newBuildingEl('pfNewBuildingPhone');
+        const profiles = view() && Array.isArray(view().profiles) ? view().profiles : [];
+        return C.findAccountByPhone(profiles, input ? input.value : '');
+    }
+
+    function renderNewBuildingManager() {
+        const line = newBuildingEl('pfNewBuildingManager');
+        const count = newBuildingEl('pfNewBuildingCount');
+        if (line) {
+            const match = managerMatchForPhone();
+            const name = match.profile ? (match.profile.name || 'حساب بدون اسم') : '';
+            const text = {
+                found: `المدير الأساسي: ${name}`,
+                inactive: `الحساب «${name}» مش نشط — لازم يتفعّل الأول.`,
+                none: 'مفيش حساب بالرقم ده. الحساب لازم يتسجل ويتفعّل الأول.',
+                invalid: 'اكتب رقم جوال المدير.'
+            };
+            line.textContent = text[match.status] || text.invalid;
+            line.dataset.state = match.status;
+        }
+        if (count) {
+            const total = C.apartmentsFromLayout(
+                newBuildingEl('pfNewBuildingFloors') ? newBuildingEl('pfNewBuildingFloors').value : 0,
+                newBuildingEl('pfNewBuildingPerFloor') ? newBuildingEl('pfNewBuildingPerFloor').value : 0
+            );
+            count.textContent = total > 0
+                ? `هيتولد ${C.ar(total)} شقة مرة واحدة من التوزيع.`
+                : 'من غير شقق دلوقتي — تتضاف بعدين من شاشة التجهيز.';
+        }
+    }
+
+    function openNewBuilding() {
+        const modal = newBuildingEl('pfNewBuilding');
+        if (!modal) return;
+        const form = newBuildingEl('pfNewBuildingForm');
+        if (form) form.reset();
+        setNewBuildingNote('');
+        renderNewBuildingManager();
+        // نفس عُرف مودالات التطبيق: .hidden لما يكون مقفول، و.beta .is-open لما يتفتح.
+        // أي كود (أو فحص) بيدوّر على «مودال مفتوح» بيستثني اللي عليه .hidden.
+        modal.classList.remove('hidden');
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        newBuildingEl('pfNewBuildingName')?.focus();
+    }
+
+    function closeNewBuilding() {
+        const modal = newBuildingEl('pfNewBuilding');
+        if (!modal) return;
+        modal.classList.remove('is-open');
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function isNewBuildingOpen() {
+        const modal = newBuildingEl('pfNewBuilding');
+        return Boolean(modal && modal.classList.contains('is-open'));
+    }
+
+    async function submitNewBuilding(event) {
+        if (event) event.preventDefault();
+        if (busy) return;
+        const input = {
+            name: newBuildingEl('pfNewBuildingName') ? newBuildingEl('pfNewBuildingName').value : '',
+            city: newBuildingEl('pfNewBuildingCity') ? newBuildingEl('pfNewBuildingCity').value : '',
+            floors: Number(newBuildingEl('pfNewBuildingFloors') ? newBuildingEl('pfNewBuildingFloors').value : 0),
+            perFloor: Number(newBuildingEl('pfNewBuildingPerFloor') ? newBuildingEl('pfNewBuildingPerFloor').value : 0)
+        };
+        const problem = C.validateNewBuilding(input);
+        if (problem) {
+            setNewBuildingNote(problem.message, 'error');
+            const field = problem.field === 'name' ? 'pfNewBuildingName' : (problem.field === 'city' ? 'pfNewBuildingCity' : 'pfNewBuildingFloors');
+            newBuildingEl(field)?.focus();
+            return;
+        }
+        const match = managerMatchForPhone();
+        if (match.status !== 'found') {
+            const message = match.status === 'none'
+                ? 'مفيش حساب بالرقم ده. الحساب لازم يتسجل ويتفعّل الأول.'
+                : (match.status === 'inactive' ? 'الحساب ده مش نشط — لازم يتفعّل الأول.' : 'اكتب رقم جوال المدير.');
+            setNewBuildingNote(message, 'error');
+            newBuildingEl('pfNewBuildingPhone')?.focus();
+            return;
+        }
+        busy = true;
+        const button = newBuildingEl('pfNewBuildingSubmit');
+        if (button) button.disabled = true;
+        setNewBuildingNote('جاري إنشاء العقار…', 'busy');
+        try {
+            const result = await Data.createBuilding({
+                name: input.name,
+                city: input.city,
+                managerUserId: match.profile.id,
+                floors: input.floors,
+                perFloor: input.perFloor
+            });
+            const created = Number(result.apartments_created) || 0;
+            const name = String(result.name || input.name).trim();
+            const managerName = match.profile.name || 'المدير';
+            closeNewBuilding();
+            ui.notice = {
+                tone: 'ok',
+                text: created > 0
+                    ? `اتعمل عقار «${name}» بـ${C.ar(created)} شقة على اسم ${managerName}.`
+                    : `اتعمل عقار «${name}» من غير شقق.`
+            };
+            await refresh(true);
+        } catch (error) {
+            setNewBuildingNote(C.newBuildingErrorMessage(error && error.message), 'error');
+        } finally {
+            busy = false;
+            if (button) button.disabled = false;
+        }
+    }
+
     /* ---------------- الرسم والأحداث ---------------- */
 
     function render() {
@@ -453,8 +615,10 @@
         const shell = app();
         if (!shell) return;
         shell.addEventListener('click', event => {
-            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],#pfNotifClose');
+            const target = event.target.closest('[data-pf-mode],[data-pf-tab],[data-pf-accounts],[data-pf-page],[data-pf-jump],[data-pf-open-app],[data-pf-go],[data-pf-reload],[data-pf-card],[data-pf-notif],[data-pf-new-building],[data-pf-new-building-close],#pfNotifClose');
             if (!target || !shell.contains(target)) return;
+            if (target.hasAttribute('data-pf-new-building')) { openNewBuilding(); return; }
+            if (target.hasAttribute('data-pf-new-building-close')) { closeNewBuilding(); return; }
             if (target.hasAttribute('data-pf-mode')) { ui.mode = target.getAttribute('data-pf-mode'); render(); return; }
             if (target.hasAttribute('data-pf-tab')) { ui.tab = target.getAttribute('data-pf-tab'); ui.pageNo = 1; render(); return; }
             if (target.hasAttribute('data-pf-accounts')) { ui.accountsTab = target.getAttribute('data-pf-accounts'); ui.pageNo = 1; location.hash = hashForPage(); renderChrome(); render(); return; }
@@ -478,8 +642,17 @@
             ui.pageNo = 1;
             render();
         });
+        document.getElementById('pfNewBuildingForm')?.addEventListener('submit', submitNewBuilding);
+        // الضغط على الخلفية (الطبقة اللي بره اللوحة) بيقفل المودال زي أي مودال تاني.
+        document.getElementById('pfNewBuilding')?.addEventListener('click', event => {
+            if (event.target === event.currentTarget) closeNewBuilding();
+        });
+        ['pfNewBuildingPhone', 'pfNewBuildingFloors', 'pfNewBuildingPerFloor'].forEach(id => {
+            document.getElementById(id)?.addEventListener('input', renderNewBuildingManager);
+        });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && !shell.hidden) {
+                if (isNewBuildingOpen()) { closeNewBuilding(); return; }
                 const drawer = document.getElementById('pfNotifDrawer');
                 if (drawer && !drawer.hidden) { toggleNotifications(false); return; }
                 if (app().classList.contains('pf-searching')) { setSearching(false); return; }

@@ -152,9 +152,93 @@
         return { area: `${line} L${width},${height} L0,${height} Z`, line };
     }
 
+    /* ---------------- عقار جديد ---------------- */
+
+    /** أرقام لاتينية بس — للمقارنة بين صيغ الرقم، مش للعرض. */
+    function digitsOf(value) {
+        return String(value === null || value === undefined ? '' : value).replace(/[^0-9]/g, '');
+    }
+
+    /**
+     * البحث عن حساب برقم جوال. الأرقام المخزّنة دولية (+2010…) واللي بتتكتب في
+     * الشاشة محلية (010…)، فالمقارنة على الأرقام وآخر ١٠ منها.
+     * بترجع { status: 'found' | 'inactive' | 'none' | 'invalid', profile }.
+     */
+    function findAccountByPhone(profiles, phone) {
+        const key = digitsOf(phone);
+        if (key.length < 8) return { status: 'invalid', profile: null };
+        const tail = key.slice(-10);
+        const list = Array.isArray(profiles) ? profiles : [];
+        const match = list.find(profile => {
+            const stored = digitsOf(profile && profile.phone);
+            return stored.length >= 8 && stored.slice(-10) === tail;
+        });
+        if (!match) return { status: 'none', profile: null };
+        const active = !match.status || match.status === 'active';
+        return { status: active ? 'found' : 'inactive', profile: match };
+    }
+
+    /** عدد الشقق اللي هتتولد من التوزيع (أدوار × شقق لكل دور). */
+    function apartmentsFromLayout(floors, perFloor) {
+        const f = Math.max(0, Math.round(Number(floors) || 0));
+        const p = Math.max(0, Math.round(Number(perFloor) || 0));
+        return f * p;
+    }
+
+    /**
+     * تحقق حقول «عقار جديد» قبل النداء: نفس شروط الدالة في قاعدة البيانات
+     * (اسم ٢..١٢٠، مدينة لحد ٨٠، توزيع ٠/٠ أو ١..١٠٠ للاتنين).
+     * بيرجع null لو سليم، أو { field, message } بأول مشكلة.
+     */
+    function validateNewBuilding(input) {
+        const data = input || {};
+        const name = String(data.name || '').trim();
+        const city = String(data.city || '').trim();
+        const floors = Number(data.floors);
+        const perFloor = Number(data.perFloor);
+        if (name.length < 2) return { field: 'name', message: 'اكتب اسم العقار (حرفين على الأقل).' };
+        if (name.length > 120) return { field: 'name', message: 'اسم العقار أطول من ١٢٠ حرف.' };
+        if (city.length > 80) return { field: 'city', message: 'اسم المدينة أطول من ٨٠ حرف.' };
+        const layoutOk = value => Number.isInteger(value) && value >= 0 && value <= 100;
+        if (!layoutOk(floors) || !layoutOk(perFloor)) {
+            return { field: 'layout', message: 'عدد الأدوار والشقق لكل دور لازم رقم صحيح من ٠ لـ١٠٠.' };
+        }
+        if ((floors === 0) !== (perFloor === 0)) {
+            return { field: 'layout', message: 'حدد عدد الأدوار والشقق لكل دور مع بعض، أو سيب الاتنين ٠.' };
+        }
+        return null;
+    }
+
+    /** ملخص التجهيز: «٣ من ٥ خلصوا» + هل العقار جاهز بالكامل. */
+    function setupSummary(items) {
+        const list = Array.isArray(items) ? items : [];
+        const total = list.length;
+        const done = list.filter(item => item && item.ok).length;
+        return { done, total, ready: total > 0 && done === total, text: `${ar(done)} من ${ar(total)} خلصوا` };
+    }
+
+    /* رسايل أخطاء الدالة في قاعدة البيانات: الكود اللي بيرجع في نص الخطأ. */
+    const NEW_BUILDING_ERRORS = {
+        platform_admin_only: 'العملية دي لصاحب المنصة بس.',
+        invalid_building_name: 'اسم العقار غير صالح.',
+        invalid_building_city: 'اسم المدينة أطول من المسموح.',
+        invalid_building_apartment_layout: 'عدد الأدوار والشقق لكل دور غير صالح.',
+        manager_account_required: 'اختر حساب المدير الأساسي.',
+        manager_account_not_found: 'مفيش حساب بالرقم ده.',
+        manager_account_inactive: 'الحساب ده مش نشط — لازم يتفعّل الأول.'
+    };
+
+    function newBuildingErrorMessage(raw) {
+        const text = String(raw || '');
+        const code = Object.keys(NEW_BUILDING_ERRORS).find(key => text.includes(key));
+        return code ? NEW_BUILDING_ERRORS[code] : 'تعذر إنشاء العقار. حاول تاني.';
+    }
+
     root.PlatformCore = {
         ar, arGrouped, money, pct, monthName, monthLabel, greeting, dateLine, clockLine, days,
         deriveStatus, attentionScore, sortBuildings, topBuildings, filterBuildings, matchesQuery,
-        paginate, pageCount, sortFollowups, trendPath
+        paginate, pageCount, sortFollowups, trendPath,
+        digitsOf, findAccountByPhone, apartmentsFromLayout, validateNewBuilding, newBuildingErrorMessage,
+        setupSummary
     };
 })(typeof window !== 'undefined' ? window : globalThis);
