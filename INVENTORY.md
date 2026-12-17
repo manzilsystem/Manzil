@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 09:07 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 09:18 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -15,14 +15,14 @@
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 17/21 خلصت.
+- فحوصات main نفسه: 20/23 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
 - نشر فشل: Deploy Pages على 9d0e4ac6 (17/12 08:56).
-- main نفسه فيه فحص فاشل: Write INVENTORY.md، Required checks green، Chromium smoke and settings flows (2).
+- main نفسه فيه فحص فاشل: Write INVENTORY.md، Required checks green.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -84,7 +84,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 9d0e4ac6 (17/12 08:56)، فحوصات 17/21 خضر
+- main: 9d0e4ac6 (17/12 08:56)، فحوصات 20/23 خضر
 - آخر نشر ناجح على Pages: كوميت 6867b5c8 (17/12 04:23)
 - Deploy Pages 9d0e4ac6: completed/failure (17/12 08:56)
 - Deploy Pages 6867b5c8: completed/success (17/12 04:06)
