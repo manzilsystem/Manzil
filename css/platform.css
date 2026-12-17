@@ -367,3 +367,7 @@ body.pf-open { overflow: hidden; }
 @media (max-width: 480px) {
     #platformApp .pf-form__grid { grid-template-columns: 1fr; }
 }
+/* حقول الأرقام: من غير أسهم الزيادة/النقصان (الموبايل بيفتح كيبورد أرقام، والشكل بيبقى أنضف في RTL) */
+#platformApp .pf-form__input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+#platformApp .pf-form__input[type="number"]::-webkit-outer-spin-button,
+#platformApp .pf-form__input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
