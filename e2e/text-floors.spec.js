@@ -86,6 +86,45 @@ test.describe('reading floor: nothing visible renders below 12px', () => {
         expect(await textBelow12(page, '#ownerPortal')).toEqual([]);
     });
 
+    for (const [dialogId, opener] of [['residentModal', 'resident'], ['incomeModal', 'income'], ['expenseModal', 'expense']]) {
+        test(`the ${opener} form keeps the 12px floor at 390px`, async ({ page }) => {
+            await seed(page);
+            await page.evaluate((id) => {
+                const dialog = document.getElementById(id);
+                dialog.classList.remove('hidden');
+                dialog.style.display = 'flex';
+                dialog.removeAttribute('inert');
+            }, dialogId);
+            await page.waitForTimeout(250);
+            expect(await textBelow12(page, '#' + dialogId)).toEqual([]);
+        });
+    }
+
+    test('the monthly close preview keeps the 12px floor at 390px', async ({ page }) => {
+        await seed(page);
+        await page.waitForFunction(() => typeof window.renderMonthlyClosePreview === 'function', undefined, { timeout: 20_000 });
+        await page.evaluate(() => {
+            const report = {
+                month: 'مارس 2024', time_zone: 'Africa/Cairo', reconciled: true,
+                totals: { opening_balance: 1000, income: 2400, expenses: 1200, net_movement: 1200, transfers_in: 0, transfers_out: 0, closing_balance: 2200 },
+                accounts: {
+                    main: { opening_balance: 800, income: 2000, expenses: 900, transfers_in: 0, transfers_out: 100, net_movement: 1000, closing_balance: 1800 },
+                    development: { opening_balance: 200, income: 400, expenses: 300, transfers_in: 100, transfers_out: 0, net_movement: 200, closing_balance: 400 },
+                    emergency: { opening_balance: 0, income: 0, expenses: 0, transfers_in: 0, transfers_out: 0, net_movement: 0, closing_balance: 0 }
+                }
+            };
+            activeBuildingId = 'b1';
+            monthlyCloseLastReport = { data: report, buildingId: 'b1', monthKey: '2024-03-01' };
+            const preview = document.getElementById('monthlyClosePreview');
+            preview.innerHTML = renderMonthlyClosePreview(report);
+            const panel = preview.closest('[id]') || preview;
+            if (panel.classList) panel.classList.remove('hidden');
+            preview.style.display = 'block';
+        });
+        await page.waitForTimeout(250);
+        expect(await textBelow12(page, '#monthlyClosePreview')).toEqual([]);
+    });
+
     test('the settings panel at 390px', async ({ page }) => {
         await seed(page);
         await page.evaluate(() => window.openSettingsModal());
