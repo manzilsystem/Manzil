@@ -643,6 +643,10 @@
             render();
         });
         document.getElementById('pfNewBuildingForm')?.addEventListener('submit', submitNewBuilding);
+        // الضغط على الخلفية (الطبقة اللي بره اللوحة) بيقفل المودال زي أي مودال تاني.
+        document.getElementById('pfNewBuilding')?.addEventListener('click', event => {
+            if (event.target === event.currentTarget) closeNewBuilding();
+        });
         ['pfNewBuildingPhone', 'pfNewBuildingFloors', 'pfNewBuildingPerFloor'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', renderNewBuildingManager);
         });
