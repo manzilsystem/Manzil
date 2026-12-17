@@ -156,17 +156,21 @@ self.addEventListener('fetch', event => {
     }
 
     // Content-hashed assets carry a "?v=" token that changes whenever the file
-    // changes, which makes them immutable: the cached copy is always the newest
-    // build for that URL, so it can be served without touching the network.
+    // changes, so a URL that is cached is cached for good — but that only holds
+    // while the running shell is the one that asked for it. A shell that just
+    // moved to a new release asks for new tokens, and a worker still on the old
+    // cache must fetch them instead of answering from a stale entry. Network
+    // first, cache only when the network fails (offline), which keeps the app
+    // working with no connection and never pairs a new shell with old files.
     if (url.searchParams.has('v')) {
         event.respondWith(
-            caches.match(request).then(cached => cached || fetch(request).then(response => {
+            fetch(request).then(response => {
                 if (response.ok && response.type === 'basic') {
                     const copy = response.clone();
                     caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
                 }
                 return response;
-            }).catch(() => caches.match(request)))
+            }).catch(() => caches.match(request))
         );
         return;
     }

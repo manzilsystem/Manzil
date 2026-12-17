@@ -98,9 +98,14 @@ test('navigations revalidate the shell so a release lands without clearing the c
     assert.match(navigateBranch, /caches\.match\('\.\/index\.html'\)/);
 });
 
-test('content-hashed assets are cached immutably and served without revalidating', () => {
+test('content-hashed assets are fetched from the network and cached, never answered from a stale copy', () => {
     assert.match(sw, /if \(url\.searchParams\.has\('v'\)\)/);
-    assert.match(sw, /caches\.match\(request\)\.then\(cached => cached \|\| fetch\(request\)/);
+    // الشبكة الأول والكاش بديل أوفلاين: شيل جديد لازم ياخد ملفاته الجديدة حتى لو الـworker
+    // لسه على كاش قديم.
+    const branch = sw.slice(sw.indexOf("url.searchParams.has('v')"), sw.indexOf('event.respondWith(\n        fetch(new Request(request, { cache: \'no-cache\' }))'));
+    assert.match(branch, /fetch\(request\)\.then\(response =>/);
+    assert.match(branch, /\.catch\(\(\) => caches\.match\(request\)\)/);
+    assert.doesNotMatch(branch, /caches\.match\(request\)\.then\(cached => cached \|\| fetch/);
 });
 
 test('the page re-checks the worker and the deployed release every minute while it stays open', () => {
@@ -277,4 +282,62 @@ test('a value the app prefilled by itself never holds an update back', () => {
     assert.match(swRegister, /if \(!event\.isTrusted\) return;/);
     assert.match(swRegister, /field\.dataset\[DIRTY_FLAG\] = '1';/);
     assert.match(swRegister, /if \(element\.dataset\[DIRTY_FLAG\] !== '1'\) return false;/);
+});
+
+// A minimal service-worker sandbox: enough of self/caches/fetch to run the real
+// fetch handler and see which side answered.
+function loadWorker({ networkUp = true, cached = new Map() } = {}) {
+    const listeners = {};
+    const puts = [];
+    const matchCalls = [];
+    const fetchCalls = [];
+    const self = {
+        location: { origin: 'https://manzilsystem.github.io' },
+        addEventListener: (type, handler) => { listeners[type] = handler; },
+        skipWaiting: () => Promise.resolve(),
+        clients: { claim: () => Promise.resolve() }
+    };
+    const respond = body => ({ ok: true, status: 200, type: 'basic', body, clone() { return respond(body); } });
+    const keyOf = request => (typeof request === 'string' ? request : request.url);
+    const caches = {
+        open: async () => ({
+            put: async (request, response) => { puts.push(keyOf(request)); },
+            match: async request => { matchCalls.push(keyOf(request)); return cached.get(keyOf(request)); }
+        }),
+        match: async request => { matchCalls.push(keyOf(request)); return cached.get(keyOf(request)); },
+        keys: async () => [],
+        delete: async () => true
+    };
+    const fetch = async request => {
+        fetchCalls.push(keyOf(request));
+        if (!networkUp) throw new Error('offline');
+        return respond('network');
+    };
+    const sandbox = {
+        self, caches, fetch, URL, Request, Response, Promise, console,
+        indexedDB: undefined, location: self.location, importScripts: () => {}
+    };
+    vm.runInNewContext(sw, sandbox, { filename: 'sw.js' });
+    const dispatch = request => {
+        let responded = null;
+        listeners.fetch({ request, respondWith: promise => { responded = promise; } });
+        return responded;
+    };
+    return { dispatch, fetchCalls, matchCalls, puts };
+}
+
+test('a versioned asset is taken from the network first so a new shell never runs old files', async () => {
+    const worker = loadWorker({ networkUp: true, cached: new Map([['https://manzilsystem.github.io/Manzil/js/assistant.js?v=old', { ok: true, body: 'cache' }]]) });
+    const request = { method: 'GET', mode: 'cors', url: 'https://manzilsystem.github.io/Manzil/js/assistant.js?v=new' };
+    const response = await worker.dispatch(request);
+    assert.equal(await response.body, 'network', 'الشبكة هي اللي بترد على أصل متحسّس بالمحتوى');
+    assert.deepEqual(worker.fetchCalls, [request.url]);
+});
+
+test('a versioned asset still comes from the cache when the network is down', async () => {
+    const url = 'https://manzilsystem.github.io/Manzil/js/assistant.js?v=abc123';
+    const worker = loadWorker({ networkUp: false, cached: new Map([[url, { ok: true, body: 'cache' }]]) });
+    const response = await worker.dispatch({ method: 'GET', mode: 'cors', url });
+    assert.equal(await response.body, 'cache', 'من غير نت الملف بيتقرأ من الكاش');
+    assert.deepEqual(worker.fetchCalls, [url], 'اتجربت الشبكة الأول');
 });
