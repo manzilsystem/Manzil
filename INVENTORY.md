@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 15:36 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 15:37 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
@@ -15,7 +15,7 @@
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - نشر شغال: Deploy Pages على a18051f2 (بيتنفذ من 17/12 15:01).
-- فحوصات main نفسه: 19/39 خلصت.
+- فحوصات main نفسه: 22/41 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -60,7 +60,7 @@
 | [#1817](https://github.com/manzilsystem/Manzil/pull/1817) | فوتر الدخول: بصمة الإصدار الحقيقي جنب رقم النسخة | 2645db47 | 18/19، فاشل 1، شغال 0 | blocked | فحص فاشل: Migration drift |
 | [#1818](https://github.com/manzilsystem/Manzil/pull/1818) | docs(ops): التطبيق على الإنتاج بالإيد — التكامل مش بيطبّق الهجرات لحظة الدمج | a1890e4e | 11/11، فاشل 0، شغال 0 | clean | مسودة (draft) |
 | [#1821](https://github.com/manzilsystem/Manzil/pull/1821) | test: تغطية المسارات المالية اللي مفيش اختبار كان بيمسكها (نسبة التحصيل · الرصيد السابق · نطاق المبنى) | adbd1fa0 | 15/15، فاشل 0، شغال 0 | clean | الفحوصات 15/15 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
-| [#1822](https://github.com/manzilsystem/Manzil/pull/1822) | بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح | 18d7bf90 | 15/19، فاشل 3، شغال 1 | blocked | فحص فاشل: Migration drift، Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3) |
+| [#1822](https://github.com/manzilsystem/Manzil/pull/1822) | بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح | 18d7bf90 | 16/19، فاشل 3، شغال 0 | blocked | فحص فاشل: Migration drift، Chromium smoke and settings flows (6)، Chromium smoke and settings flows (3) |
 | [#1823](https://github.com/manzilsystem/Manzil/pull/1823) | feat(settings): قسم «الأجهزة» — الجلسات المفتوحة وإخراج جهاز واحد | be4061da | 15/20، فاشل 1، شغال 4 | blocked | فحص فاشل: Migration drift |
 
 ### آخر الدمجات
@@ -97,7 +97,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: a18051f2 (17/12 15:01)، فحوصات 19/39 خضر
+- main: a18051f2 (17/12 15:01)، فحوصات 22/41 خضر
 - آخر نشر ناجح على Pages: كوميت fb0ed672 (17/12 15:21)
 - Deploy Pages a18051f2: in_progress (17/12 15:01)
 - Deploy Pages 3e497382: completed/cancelled (17/12 14:50)
