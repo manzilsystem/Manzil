@@ -137,7 +137,7 @@ test('the running release is compared with version.json on every load', () => {
     assert.doesNotMatch(swRegister, /const RELOAD_TRIES = 10;/);
     assert.match(swRegister, /const RELOAD_RETRY_MS = 90 \* 1000;/);
     assert.match(swRegister, /if \(pendingRelease && readReloadGuard\(\) === pendingRelease\)/);
-    assert.match(swRegister, /if \(readStoredNumber\(RELOAD_TRIES_KEY\) >= RELOAD_TRIES\)/);
+    assert.match(swRegister, /if \(!updateAccepted && readStoredNumber\(RELOAD_TRIES_KEY\) >= RELOAD_TRIES\)/);
     assert.match(swRegister, /sessionStorage\.setItem\(RELOAD_GUARD_KEY, value\)/);
     // The retries are spent once the page is on the deployed release.
     assert.match(swRegister, /if \(deployed === current\) \{[\s\S]*?clearReloadAttempts\(\);/);
@@ -199,7 +199,7 @@ test('مفيش reload قبل ما نتأكد إن الشيل الجديد بقى
     assert.match(swRegister, /fetch\(`index\.html\?probe=\$\{Date\.now\(\)\}`, \{ cache: 'no-store' \}\)/);
     assert.match(swRegister, /return shell\.includes\(release\);/);
     assert.match(swRegister, /const shellReady = await shellServesRelease\(pendingRelease\);/);
-    assert.match(swRegister, /if \(!shellReady\) \{\s*\n\s*setUpdateBar\(UPDATE_TEXT_READY\);\s*\n\s*scheduleShellProbe\(\);/);
+    assert.match(swRegister, /if \(!shellReady\) \{[\s\S]{0,400}scheduleShellProbe\(\);/);
     // محاولة تلقائية واحدة، مش عشر.
     assert.match(swRegister, /const RELOAD_TRIES = 1;/);
     assert.doesNotMatch(swRegister, /const RELOAD_TRIES = 10;/);
@@ -282,6 +282,17 @@ test('a value the app prefilled by itself never holds an update back', () => {
     assert.match(swRegister, /if \(!event\.isTrusted\) return;/);
     assert.match(swRegister, /field\.dataset\[DIRTY_FLAG\] = '1';/);
     assert.match(swRegister, /if \(element\.dataset\[DIRTY_FLAG\] !== '1'\) return false;/);
+});
+
+test('a manual update that lands on the old shell says so and lets the user try again, with no automatic retry', () => {
+    // النسخة الجديدة بتوصل من كاش المضيف، فالمحاولة اليدوية ممكن ترجع على شيل قديم.
+    // الشريط لازم يقول الحقيقة، والمحاولة التانية قرار المستخدم — مفيش retry تلقائي.
+    assert.match(swRegister, /const UPDATE_TEXT_WAITING = '[^']*دوس «حدّث الآن» تاني/);
+    assert.match(swRegister, /if \(!updateAccepted && readStoredNumber\(RELOAD_TRIES_KEY\) >= RELOAD_TRIES\)/);
+    assert.match(swRegister, /setUpdateBar\(updateAccepted \? UPDATE_TEXT_WAITING : UPDATE_TEXT_READY\)/);
+    // مفيش مؤقّت جديد بيعيد التحميل لوحده.
+    assert.doesNotMatch(swRegister, /setInterval\([^)]*reloadForUpdate/);
+    assert.doesNotMatch(swRegister, /setTimeout\([^)]*reloadForUpdate/);
 });
 
 // A minimal service-worker sandbox: enough of self/caches/fetch to run the real
