@@ -65,7 +65,7 @@ test('رسايل أخطاء قاعدة البيانات بتتحول عربي م
 
 test('المودال موجود في ماركب اللوحة بميادينه وزراره، ومن غير onclick', () => {
     const partial = read('src/partials/platform.html');
-    assert.match(partial, /id="pfNewBuilding" class="ds-modal"/);
+    assert.match(partial, /id="pfNewBuilding" class="ds-modal hidden"/, 'المودال المقفول عليه .hidden زي باقي مودالات التطبيق');
     ['pfNewBuildingForm', 'pfNewBuildingName', 'pfNewBuildingCity', 'pfNewBuildingPhone',
         'pfNewBuildingManager', 'pfNewBuildingFloors', 'pfNewBuildingPerFloor',
         'pfNewBuildingCount', 'pfNewBuildingNote', 'pfNewBuildingSubmit'].forEach(id => {
