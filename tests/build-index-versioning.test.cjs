@@ -11,7 +11,8 @@ const root = path.resolve(__dirname, '..');
 // asset folders are fine — the script simply has nothing to hash there.
 function makeBuildDir() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'manzil-build-'));
-    for (const entry of ['index.html', 'sw.js', 'version.json', 'manifest.json', 'css', 'js', 'src']) {
+    // icons: عشان اختبار الـpreload يقدر يتأكد إن الشعار بياخد ?v= زي الـimg.
+    for (const entry of ['index.html', 'sw.js', 'version.json', 'manifest.json', 'css', 'js', 'src', 'icons']) {
         fs.cpSync(path.join(root, entry), path.join(dir, entry), { recursive: true });
     }
     fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
@@ -96,4 +97,21 @@ test('a stale version.json fails the build check', () => {
         () => execFileSync(process.execPath, [path.join(dir, 'scripts', 'build-index.mjs'), '--check'], { cwd: dir, stdio: 'pipe' }),
         /version\.json out of date/
     );
+});
+
+// الشعار هو أكبر عنصر بيترسم في شاشة الدخول على الموبايل، والـpreload بيخليه
+// يبدأ التحميل مع الـHTML بدل ما يستنى الـparser يوصله. الـpreload لازم يشاور
+// على نفس النسخة اللي الـ<img> بيطلبها، وإلا بيبقى تحميل مكرر مش تسريع.
+test('the shell preloads the login logo with the same ?v= the img asks for', () => {
+    const template = fs.readFileSync(path.join(root, 'src', 'index.template.html'), 'utf8');
+    assert.match(template, /<link rel="preload" href="icons\/manzil-brand\.svg" as="image" type="image\/svg\+xml"/);
+
+    const dir = makeBuildDir();
+    build(dir);
+    const index = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+    const preload = index.match(/rel="preload" href="icons\/manzil-brand\.svg\?v=([0-9a-z]+)"/);
+    const image = index.match(/<img src="icons\/manzil-brand\.svg\?v=([0-9a-z]+)"/);
+    assert.ok(preload, 'the built index must preload the logo with a ?v= token');
+    assert.ok(image, 'the login logo img must carry a ?v= token');
+    assert.equal(preload[1], image[1], 'the preload and the img must ask for the same version');
 });
