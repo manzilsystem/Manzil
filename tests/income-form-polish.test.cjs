@@ -189,12 +189,15 @@ test('manager receipt modal exposes a guarded high-quality image export button',
     assert.match(accessSource, /incomeReceiptImageBtn[^]*?button\.disabled = true/);
 });
 
-test('receipt image renders on a 2x-3x canvas and exports a PNG', () => {
-    // The scale is part of the receipt's locked type (docs/receipt-type-lock.md).
+test('receipt image renders on a 1.5x canvas and exports high-quality JPEG', () => {
+    // محمد وافق 17 ديسمبر 2026 على 1.5 بدل 2 وعلى JPEG بدل PNG: نفس التصميم بكلفة
+    // ترميز أقل وحجم أصغر. التصميم والخط ما اتغيروش.
     assert.match(accessSource, /RECEIPT_IMAGE_SCALE = RECEIPT_TYPE\.scale;/);
-    assert.match(accessSource, /scale: 2,/);
+    assert.match(accessSource, /scale: 1\.5,/);
     assert.match(accessSource, /ctx\.scale\(plan\.scale, plan\.scale\)/);
-    assert.match(accessSource, /toBlob\(blob => resolve\(blob\), 'image\/png'\)/);
+    assert.match(accessSource, /const RECEIPT_IMAGE_MIME = 'image\/jpeg';/);
+    assert.match(accessSource, /canvas\.toBlob\(blob => resolve\(blob\), RECEIPT_IMAGE_MIME, RECEIPT_IMAGE_QUALITY\)/);
+    assert.match(accessSource, /const RECEIPT_IMAGE_QUALITY = 0\.9[0-9];/);
     assert.match(accessSource, /canvas\.width = Math\.round\(plan\.width \* plan\.scale\)/);
 });
 
@@ -216,15 +219,15 @@ test('receipt image plan exposes header, body and footer with the receipt totals
     const plan = app.buildReceiptImagePlan(receipt, resident());
     assert.equal(plan.sections.join(','), 'header,body,footer');
     assert.equal(plan.width, 1080);
-    assert.ok(plan.scale >= 2 && plan.scale <= 3);
+    assert.ok(plan.scale >= 1.5 && plan.scale <= 3);
     assert.ok(plan.height > 400);
     assert.equal(plan.items.length, 2);
     assert.equal(toLatinDigits(plan.items[0].amount), '100 ج.م');
     assert.equal(toLatinDigits(plan.total), '150 ج.م');
     assert.equal(plan.fields.length, 6);
     assert.equal(plan.fields[1][1], 'شقة 3');
-    assert.equal(app.receiptImageFilename(receipt), 'manzil_receipt_RCPT-2026-01.png');
-    assert.equal(app.receiptImageFilename({}), 'manzil_receipt_receipt.png');
+    assert.equal(app.receiptImageFilename(receipt), 'manzil_receipt_RCPT-2026-01.jpg');
+    assert.equal(app.receiptImageFilename({}), 'manzil_receipt_receipt.jpg');
 });
 
 test('each income note chip has a short helper line', () => {

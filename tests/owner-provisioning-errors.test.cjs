@@ -50,9 +50,12 @@ test('a real fetch/network failure keeps the connection message', async () => {
 
 
 
-test('a temporary PIN is never displayed when the manager session is lost during state refresh', async () => {
+test('the PIN shown is the one the function returned, and it appears before the state refresh', async () => {
     const toasts = [];
+    const shown = [];
     let rendered = false;
+    const node = () => ({ textContent: '', dataset: {}, value: '', classList: { add() {}, remove() {} } });
+    const pinNode = node();
     const sandbox = {
         console: { error() {} },
         requireManager: () => true,
@@ -60,9 +63,18 @@ test('a temporary PIN is never displayed when the manager session is lost during
             data: { temporary_pin: '12345678', phone: '201012345678' },
             error: null,
         }) } },
+        // التحديث بعد الرمز بيفشل: الرمز يظهر برضه لأنه جه من رد الدالة نفسه،
+        // والمستخدم بيوصله تحذير إن الشاشة ما اتحدثتش.
+        refreshResidentAfterOwnerAccess: async () => false,
         loadState: async () => false,
         renderAll: () => { rendered = true; },
         toast: message => toasts.push(message),
+        state: { residents: [], buildingName: 'برج الاختبار' },
+        document: {
+            getElementById: id => (id === 'ownerTempPinValue' ? pinNode : node()),
+            querySelectorAll: () => [],
+        },
+        setModalVisibility: (modal, visible) => shown.push(visible),
     };
     const app = vm.runInNewContext(
         `${crudSource}\n({ provisionOwnerAccess })`,
@@ -71,9 +83,12 @@ test('a temporary PIN is never displayed when the manager session is lost during
     );
 
     await app.provisionOwnerAccess('resident-id');
+    await new Promise(resolve => setTimeout(resolve, 0));
 
-    assert.equal(rendered, false);
+    assert.equal(pinNode.value, '12345678', 'the modal carries the response PIN, never a cached one');
+    assert.deepEqual(shown, [true], 'the PIN is shown before the refresh settles');
+    assert.equal(rendered, false, 'a failed refresh must not re-render with half-updated state');
     assert.deepEqual(toasts, [
-        'تم إنشاء الحساب، لكن لم يُعرض الرمز لتعذر التحقق من الجلسة. سجّل الدخول مجددًا وتحقق من الحساب قبل إعادة الإصدار.'
+        'تم إصدار الرمز، لكن تعذر تحديث الشقة في الشاشة. أعد تحميل الصفحة قبل إعادة الإصدار.'
     ]);
 });
