@@ -2,27 +2,25 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 13:55 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 13:59 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1568 PR مدموجة على main كلها، منها 17 في آخر ٢٤ ساعة (محسوبة من آخر 330 دمج مقروءين من GitHub).
 - آخر دمج: #1812 fix(assistant): شهر مفيش عليه مستحق مايتقالش عليه «مسدد» (17/12 13:52).
-- الموقع بيقدم النسخة 1.4.2 (manzil-705eec502a) من الكوميت d56484b7 وآخر main هو 5afb64ee، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-e0984e9586) من الكوميت 7dd0a889 وآخر main هو 5afb64ee، يعني النشر لسه وراه.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- مفيش PR فحوصاتها شغالة دلوقتي.
+- #1811 fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك: فحوصات شغالة: 10/19 خلصت.
 - نشر شغال: Deploy Pages على 5afb64ee (بيتنفذ من 17/12 13:53).
-- نشر شغال: Deploy Pages على 7dd0a889 (بيتنفذ من 17/12 13:41).
-- فحوصات main نفسه: 11/21 خلصت.
+- فحوصات main نفسه: 13/23 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- #1811 fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك: تعارض مع main.
 - main نفسه فيه فحص فاشل: Write INVENTORY.md، Write INVENTORY.md.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
@@ -50,7 +48,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | blocked | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1811](https://github.com/manzilsystem/Manzil/pull/1811) | fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك | 809c2450 | 19/19، فاشل 0، شغال 0 | dirty | تعارض مع main |
+| [#1811](https://github.com/manzilsystem/Manzil/pull/1811) | fix(assistant): الرفض ما يثبتش الشهر المتذكّر للمالك | 5ea497d7 | 10/19، فاشل 0، شغال 9 | blocked | فحوصات شغالة: 10/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -86,14 +84,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 5afb64ee (17/12 13:52)، فحوصات 11/21 خضر
-- آخر نشر ناجح على Pages: كوميت d56484b7 (17/12 11:43)
-- Deploy Pages 5afb64ee: pending (17/12 13:53)
+- main: 5afb64ee (17/12 13:52)، فحوصات 13/23 خضر
+- آخر نشر ناجح على Pages: كوميت 7dd0a889 (17/12 13:56)
+- Deploy Pages 5afb64ee: in_progress (17/12 13:53)
 - Deploy Pages b2bda7d0: completed/cancelled (17/12 13:45)
-- Deploy Pages 7dd0a889: in_progress (17/12 13:41)
+- Deploy Pages 7dd0a889: completed/success (17/12 13:41)
 - Deploy Pages d56484b7: completed/success (17/12 11:27)
 - Deploy Pages 834df54a: completed/success (17/12 09:39)
-- version.json على الموقع: version=1.4.2، release=manzil-705eec502a
+- version.json على الموقع: version=1.4.2، release=manzil-e0984e9586
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
