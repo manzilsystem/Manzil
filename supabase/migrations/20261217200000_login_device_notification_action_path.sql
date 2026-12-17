@@ -133,7 +133,16 @@ revoke all on function public.login_device_touch(uuid, text, text, text, text) f
 grant execute on function public.login_device_touch(uuid, text, text, text, text) to service_role;
 
 -- إصلاح الصفوف اللي اتكتبت قبل كده (تحديث، مش حذف).
+--
+-- التريجر protect_notification_fields بيمنع تغيير محتوى أي إشعار لغير مدير المبنى،
+-- وده صح: الإشعارات مش قابلة للتعديل من حد. الإصلاح ده عملية نظام (ترحيل) مش تعديل
+-- مستخدم، فبنوقف التريجر في نفس الترانزاكشن ونرجّعه فورًا. التريجر مش بيتشالش من
+-- الجدول: disable/enable في ترانزاكشن واحد، ولو أي خطوة فشلت الترانزاكشن بيرجع كله.
+alter table public.notifications disable trigger protect_notification_fields;
+
 update public.notifications
    set action_path = '#settings-devices'
  where kind = 'login_new_device'
    and (action_path is null or btrim(action_path) = '');
+
+alter table public.notifications enable trigger protect_notification_fields;
