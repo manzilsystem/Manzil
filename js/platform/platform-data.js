@@ -5,7 +5,7 @@
     'use strict';
 
     const CACHE_MS = 45000;
-    const BUILDING_COLUMNS = 'id,name,city,manager_name,default_subscription,starting_balance,subscription_due_day,subscription_grace_days,payment_allocation_policy,created_at';
+    const BUILDING_COLUMNS = 'id,name,city,manager_name,default_subscription,starting_balance,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,created_at';
     const RESIDENT_COLUMNS = 'id,user_id,name,apartment_number,floor,phone,monthly_amount,created_at,billing_start_month';
     const INCOME_COLUMNS = 'id,resident_id,amount,month,notes,payment_method,cash_account_code,purpose_code,settlement_adjustment_id,paid_at';
 
@@ -277,6 +277,52 @@
         return { managers, owners, withoutAccount };
     }
 
+    /* تجهيز العقار: خمسة بنود بتتقري من البيانات نفسها، ومفيش أي كتابة من المنصة —
+       اللي ناقص بيقول المدير يكمّله من فين بالظبط في التطبيق.
+       القواعد (متفقة مع شاشات التطبيق نفسها):
+         • الشقق: فيه شقة واحدة على الأقل.
+         • بداية المحاسبة: كل الشقق ليها شهر بداية (شاشة الشقة بتطلبه مرة واحدة لكل شقة).
+         • الرصيد الافتتاحي: أكبر من صفر (صفر = لسه ما اتحددش).
+         • طرق الدفع: طريقة غير الكاش مفعّلة وبياناتها مكتملة بنفس شروط حفظ الإعدادات
+           (محفظة ← رقم، إنستاباي ← عنوان، تحويل بنكي ← حساب أو IBAN).
+         • حسابات الملاك: شقة واحدة على الأقل ليها حساب مالك مربوط. */
+    function setupForBuilding(building, rows) {
+        const residents = (rows && rows.residents) || [];
+        const apartments = residents.length;
+        const withStart = residents.filter(resident => String(resident.billingStartMonth || '').trim() !== '').length;
+        const withOwner = residents.filter(resident => Boolean(resident.userId)).length;
+        const payments = (building && building.payment_settings) || {};
+        const filled = (value) => String(value === null || value === undefined ? '' : value).trim() !== '';
+        const wallet = payments.wallet || {};
+        const instapay = payments.instapay || {};
+        const bank = payments.bank_transfer || {};
+        const paymentsReady = (wallet.enabled === true && filled(wallet.number))
+            || (instapay.enabled === true && filled(instapay.address))
+            || (bank.enabled === true && (filled(bank.accountNumber) || filled(bank.iban)));
+        return [
+            {
+                key: 'apartments', label: 'الشقق', ok: apartments > 0,
+                hint: 'المدير: شاشة الشقق ← «شقة جديدة»، أو الإعدادات ← عدد الأدوار وشقق لكل دور.'
+            },
+            {
+                key: 'billingStart', label: 'بداية المحاسبة', ok: apartments > 0 && withStart === apartments,
+                hint: 'المدير: الشقق ← تعديل بيانات الشقة ← بداية المحاسبة (لكل شقة مرة واحدة).'
+            },
+            {
+                key: 'openingBalance', label: 'الرصيد الافتتاحي', ok: Number(building && building.starting_balance) > 0,
+                hint: 'المدير: الإعدادات ← الرصيد الافتتاحي للخزنة.'
+            },
+            {
+                key: 'payments', label: 'طرق الدفع', ok: paymentsReady,
+                hint: 'المدير: الإعدادات ← طرق الدفع، يدخل رقم المحفظة أو عنوان إنستاباي أو حساب البنك.'
+            },
+            {
+                key: 'owners', label: 'حسابات الملاك', ok: withOwner > 0,
+                hint: 'المدير: ملف الشقة ← إنشاء / إعادة ضبط رمز المالك.'
+            }
+        ];
+    }
+
     async function load(options = {}) {
         const sb = client();
         if (!sb) throw new Error('no_supabase_client');
@@ -345,6 +391,8 @@
             }, stats);
             entry.followups = followupsForBuilding(building, entry);
             entry.status = root.PlatformCore.deriveStatus(entry);
+            entry.setup = setupForBuilding(building, rows);
+            entry.setupSummary = root.PlatformCore.setupSummary(entry.setup);
             enriched.push(entry);
         }
         const totals = enriched.reduce((acc, building) => {
@@ -411,5 +459,5 @@
         return result || {};
     }
 
-    root.PlatformData = { isPlatformAdmin, get, current, load, createBuilding, followupsForBuilding, ar, monthLabelOf };
+    root.PlatformData = { isPlatformAdmin, get, current, load, createBuilding, followupsForBuilding, setupForBuilding, ar, monthLabelOf };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -245,12 +245,37 @@
 
     /* ---------------- صفحة العقارات ---------------- */
 
+    /* قايمة التجهيز: عقار واحد لكل كارت، و«٣ من ٥ خلصوا» فوق، وكل بند ناقص جنبه
+       سطر بيقول المدير يكمّله من فين في التطبيق. قراءة بس — مفيش أي زر كتابة هنا. */
+    function setupCard(building) {
+        const summary = building.setupSummary || { done: 0, total: 0, ready: false, text: '' };
+        const items = Array.isArray(building.setup) ? building.setup : [];
+        return `<div class="pf-setup${summary.ready ? ' is-ready' : ''}">
+            <div class="pf-setup__head">
+                <div><b>${esc(building.name)}</b><i>${esc(building.city || 'من غير منطقة')}</i></div>
+                <span class="pf-setup__count">${esc(summary.text)}</span>
+            </div>
+            <ul class="pf-setup__items">
+                ${items.map(item => `<li class="pf-setup__item ${item.ok ? 'is-done' : 'is-missing'}">
+                    <i class="pf-setup__mark" aria-hidden="true">${item.ok ? '✓' : '!'}</i>
+                    <div><b>${esc(item.label)}</b>${item.ok ? '' : `<span>${esc(item.hint)}</span>`}</div>
+                </li>`).join('')}
+            </ul>
+        </div>`;
+    }
+
+    function setupList(items) {
+        if (!items.length) return '<p class="pf-empty">كل العقارات جاهزة — مفيش حاجة ناقصة.</p>';
+        return `<div class="pf-setup-list">${items.map(setupCard).join('')}</div>`;
+    }
+
     function propertiesPage() {
         const m = view();
         const list = C.filterBuildings(m.buildings, ui.query);
         const top = C.topBuildings(list, ui.mode, 3);
         const attentionList = list.filter(building => building.followups.length > 0);
-        const filtered = ui.tab === 'attention' ? attentionList : list;
+        const setupPending = list.filter(building => building.setupSummary && !building.setupSummary.ready);
+        const filtered = ui.tab === 'setup' ? setupPending : (ui.tab === 'attention' ? attentionList : list);
         const page = C.paginate(filtered, ui.pageNo, PAGE_SIZE);
         const chips = filtered.reduce((acc, building) => {
             acc.apartments += building.apartments;
@@ -262,7 +287,7 @@
         }, { apartments: 0, active: 0, suspended: 0, due: 0, paid: 0 });
         const rate = chips.due > 0 ? Math.round((chips.paid / chips.due) * 100) : null;
         const rows = page.items.map(building => `<tr>
-            <td><b>${esc(building.name)}</b></td>
+            <td><b>${esc(building.name)}</b><i class="pf-sub">${esc(building.setupSummary ? building.setupSummary.text : '')}</i></td>
             <td class="pf-mut">${esc(building.city || '—')}</td>
             <td>${C.ar(building.apartments)}</td>
             <td>${C.ar(building.active)}</td>
@@ -294,6 +319,7 @@
                     <div class="pf-tabbar">
                         ${tabButton('all', 'كل العقارات', list.length, ui.tab === 'all', 'data-pf-tab')}
                         ${tabButton('attention', 'تحتاج متابعة', attentionList.length, ui.tab === 'attention', 'data-pf-tab')}
+                        ${tabButton('setup', 'التجهيز', setupPending.length, ui.tab === 'setup', 'data-pf-tab')}
                     </div>
                     <div class="pf-chips">
                         <div class="pf-kp"><i>شقق</i><b>${C.ar(chips.apartments)}</b></div>
@@ -302,10 +328,10 @@
                         <div class="pf-kp"><i>التحصيل</i><b>${C.pct(rate)}</b></div>
                     </div>
                 </div>
-                <div class="pf-tablewrap"><table class="pf-t">
+                ${ui.tab === 'setup' ? setupList(page.items) : `<div class="pf-tablewrap"><table class="pf-t">
                     <thead><tr><th>العقار</th><th>المنطقة</th><th>شقق</th><th>نشطة</th><th>معلّقة</th><th>التحصيل</th><th>الحالة</th><th></th></tr></thead>
                     <tbody>${rows || '<tr><td colspan="8" class="pf-empty">مفيش عقارات مطابقة</td></tr>'}</tbody>
-                </table></div>
+                </table></div>`}
                 ${paginationHtml(page)}
             </div>
             <div class="pf-side">${collectionCard()}${attentionCard(m.followups, 4)}</div>

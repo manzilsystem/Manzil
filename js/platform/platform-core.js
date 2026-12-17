@@ -209,6 +209,14 @@
         return null;
     }
 
+    /** ملخص التجهيز: «٣ من ٥ خلصوا» + هل العقار جاهز بالكامل. */
+    function setupSummary(items) {
+        const list = Array.isArray(items) ? items : [];
+        const total = list.length;
+        const done = list.filter(item => item && item.ok).length;
+        return { done, total, ready: total > 0 && done === total, text: `${ar(done)} من ${ar(total)} خلصوا` };
+    }
+
     /* رسايل أخطاء الدالة في قاعدة البيانات: الكود اللي بيرجع في نص الخطأ. */
     const NEW_BUILDING_ERRORS = {
         platform_admin_only: 'العملية دي لصاحب المنصة بس.',
@@ -230,6 +238,7 @@
         ar, arGrouped, money, pct, monthName, monthLabel, greeting, dateLine, clockLine, days,
         deriveStatus, attentionScore, sortBuildings, topBuildings, filterBuildings, matchesQuery,
         paginate, pageCount, sortFollowups, trendPath,
-        digitsOf, findAccountByPhone, apartmentsFromLayout, validateNewBuilding, newBuildingErrorMessage
+        digitsOf, findAccountByPhone, apartmentsFromLayout, validateNewBuilding, newBuildingErrorMessage,
+        setupSummary
     };
 })(typeof window !== 'undefined' ? window : globalThis);

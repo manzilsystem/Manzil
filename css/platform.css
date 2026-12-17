@@ -371,3 +371,37 @@ body.pf-open { overflow: hidden; }
 #platformApp .pf-form__input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 #platformApp .pf-form__input[type="number"]::-webkit-outer-spin-button,
 #platformApp .pf-form__input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ---- التجهيز: قايمة البنود لكل عقار (قراءة بس) ---- */
+#platformApp .pf-sub { display: block; font-size: 11px; font-style: normal; font-weight: 700; color: var(--pf-mut); margin-block-start: 2px; }
+#platformApp .pf-setup-list { display: flex; flex-direction: column; gap: 12px; padding: 0 20px 18px; }
+#platformApp .pf-setup { border: 1px solid var(--pf-line); border-radius: 16px; padding: 14px 16px; background: var(--pf-bg); }
+#platformApp .pf-setup.is-ready { border-color: var(--pf-pos); }
+#platformApp .pf-setup__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#platformApp .pf-setup__head b { font-size: 13.5px; font-weight: 800; }
+#platformApp .pf-setup__head i { display: block; font-size: 11.5px; font-style: normal; color: var(--pf-mut); font-weight: 700; }
+#platformApp .pf-setup__count { font-size: 12px; font-weight: 800; color: var(--pf-ink); background: var(--pf-soft); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+#platformApp .pf-setup__items { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+#platformApp .pf-setup__item { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; }
+#platformApp .pf-setup__mark {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1;
+    margin-block-start: 1px;
+}
+#platformApp .pf-setup__item.is-done .pf-setup__mark { background: var(--pf-pos); color: var(--pf-bg); }
+#platformApp .pf-setup__item.is-missing .pf-setup__mark { background: var(--pf-danger); color: var(--pf-bg); }
+#platformApp .pf-setup__item b { font-weight: 800; }
+#platformApp .pf-setup__item span { display: block; color: var(--pf-mut); font-size: 11.5px; font-weight: 600; margin-block-start: 2px; }
+@media (max-width: 760px) {
+    #platformApp .pf-setup-list { padding: 0 14px 14px; }
+    /* تلات تبويبات ما تدخلش في سطر واحد على الموبايل: بتلتف بدل ما تتقص */
+    #platformApp .pf-tabbar { flex-wrap: wrap; border-radius: 18px; justify-content: center; }
+}
