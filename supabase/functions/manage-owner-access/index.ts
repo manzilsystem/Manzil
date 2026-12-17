@@ -515,7 +515,7 @@ export async function handleRequest(request: Request): Promise<Response> {
   })
   if (upsertProfileError) return await failWithCompensation('profile_save_failed')
 
-  const membershipAlreadyLinked = Boolean(previousMembership) && previousMembership.role === 'owner'
+  const membershipAlreadyLinked = previousMembership?.role === 'owner'
   membershipWriteAttempted = !membershipAlreadyLinked
   const { error: membershipUpsertError } = membershipAlreadyLinked ? { error: null } : await admin.from('building_members').upsert({
     building_id: membership.building_id,
