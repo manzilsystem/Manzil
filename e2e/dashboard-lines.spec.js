@@ -6,6 +6,7 @@ const { loadShell } = require('./helpers');
 // في الماركب؛ هنا بنحسب السطر المرسوم لكل حرف بـRange ونشوف مين على سطر مين.
 
 const LABELS = ['duesSummaryLabel', 'expensePeriodLabel'];
+const SEPARATOR_LABELS = ['duesSummaryLabel', 'expensePeriodLabel', 'dashApartmentsSub'];
 
 async function seed(page, width) {
     await loadShell(page);
@@ -87,9 +88,10 @@ for (const width of [390, 360]) {
     });
 }
 
-test('the separator stays glued to the part that follows it', async ({ page }) => {
-    await seed(page, 390);
-    for (const id of LABELS) {
+for (const width of [390, 320]) {
+test(`the separator stays glued to the part that follows it at ${width}px`, async ({ page }) => {
+    await seed(page, width);
+    for (const id of SEPARATOR_LABELS) {
         const data = await charLines(page, id);
         const { chars } = data;
         for (let i = 0; i < chars.length; i += 1) {
@@ -102,6 +104,24 @@ test('the separator stays glued to the part that follows it', async ({ page }) =
             expect(first, `${id}: a line starts with "${first}"`).not.toBe('·');
         }
     }
+});
+}
+
+test('every flat count keeps its noun on the same line', async ({ page }) => {
+    await seed(page, 320);
+    const data = await charLines(page, 'dashApartmentsSub');
+    expect(data, 'the apartments line must render').not.toBeNull();
+    const { chars } = data;
+    let glued = 0;
+    for (let i = 0; i < chars.length; i += 1) {
+        if (!/[٠-٩0-9]/.test(chars[i].ch)) continue;
+        let j = i + 1;
+        while (j < chars.length && /[٠-٩0-9\s\u00a0]/.test(chars[j].ch)) j += 1;
+        if (j >= chars.length) break;
+        expect(chars[j].line, `a count broke away from "${chars[j].ch}"`).toBe(chars[i].line);
+        glued += 1;
+    }
+    expect(glued).toBeGreaterThan(1);
 });
 
 test('the joined dashboard lines never take more than three lines on a phone', async ({ page }) => {
