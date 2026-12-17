@@ -82,13 +82,26 @@ async function checksFor(sha) {
     return summarizeChecks(data.check_runs);
 }
 
+// قايمة الـPRs المقفولة مرتّبة بـupdated تنفع كبداية، بس مش كافية لوحدها: أي تعديل
+// على PR قديم (حذف فرعه، label، تعليق) بيرفعه لفوق ويزحم أول ١٠٠ صف، فالدمجات
+// الجديدة بتختفي. بنقرأ كذا صفحة ونفلتر المدموج، وبنرتّب بالتاريخ الفعلي للدمج.
+const MERGED_PAGES = 5;
+
 async function readMerged() {
-    const [count, list] = await Promise.all([
-        gh(`/search/issues?q=${encodeURIComponent(`repo:${REPO} is:pr is:merged`)}&per_page=1`),
-        gh(`/repos/${REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=100`),
-    ]);
-    const merged = list.filter(pr => pr.merged_at)
-        .sort((a, b) => new Date(b.merged_at) - new Date(a.merged_at));
+    const count = await gh(`/search/issues?q=${encodeURIComponent(`repo:${REPO} is:pr is:merged`)}&per_page=1`);
+    const pages = [];
+    for (let page = 1; page <= MERGED_PAGES; page += 1) {
+        pages.push(gh(`/repos/${REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`));
+    }
+    const lists = await Promise.all(pages);
+    const seen = new Set();
+    const merged = [];
+    for (const pr of lists.flat()) {
+        if (!pr.merged_at || seen.has(pr.number)) continue;
+        seen.add(pr.number);
+        merged.push(pr);
+    }
+    merged.sort((a, b) => new Date(b.merged_at) - new Date(a.merged_at));
     return { total: count.total_count, recent: merged.slice(0, 25), last24: merged };
 }
 
