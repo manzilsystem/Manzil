@@ -31,12 +31,17 @@ const RELEASE_LITERAL = /const RELEASE = '[^']*';/;
 const VERSION_LITERAL = /const VERSION = '[^']*';/;
 const CACHE_LITERAL = /const CACHE_NAME = '[^']*';/;
 const SHELL_BLOCK = /(const APP_SHELL = \[)([\s\S]*?)(\];)/;
+const RE_DOT_SLASH_ENTRY = /'\.\/([^']*)'/g;
+const OPTIONAL_SHELL_BLOCK = /(const OPTIONAL_SHELL = \[)([\s\S]*?)(\];)/;
 
 // telemetry.js embeds the release id, so its content hash would not change between releases.
 // assistant.js is loaded on demand by js/state.js, which builds its URL from window.MANZIL_RELEASE;
 // stamping it with the shared release id keeps that URL identical to the pre-cached shell entry.
 // Both use the shared release id instead of their own content hash.
 const SHARED_RELEASE_ASSETS = new Set(['js/telemetry.js', 'js/assistant.js',
+    // vendor/html2pdf.bundle.min.js بيتحمّل عند الطلب من js/app.js، والمسار اللي بتبنيه
+    // (vendor/html2pdf.bundle.min.js?v=<release>) لازم يطابق اللي متخزّن في OPTIONAL_SHELL.
+    'vendor/html2pdf.bundle.min.js',
     'js/reports.js',
     'js/reports/extended/reports-extended.js',
     'js/reports/extended/reports-insights.js',
@@ -140,14 +145,23 @@ function stampIndex() {
     });
 }
 
+/**
+ * بيحط بصمة كل أصل على مساره جوه قايمة تخزين؛ الأصل الغائب بيسيب سطره زي ما هو.
+ * @param {string} body
+ */
+function stampShellBlock(body) {
+    return body.replace(RE_DOT_SLASH_ENTRY, (entry, raw) => {
+        const relative = raw.replace(VERSION_QUERY_SUFFIX, '');
+        const version = versionFor(relative);
+        return version ? `'./${relative}?v=${version}'` : entry;
+    });
+}
+
 function stampServiceWorker() {
     return fs.readFileSync(swTemplatePath, 'utf8')
         .replace(CACHE_LITERAL, `const CACHE_NAME = '${release}';`)
-        .replace(SHELL_BLOCK, (whole, open, body, close) => open + body.replace(/'\.\/([^']*)'/g, (entry, raw) => {
-            const relative = raw.replace(VERSION_QUERY_SUFFIX, '');
-            const version = versionFor(relative);
-            return version ? `'./${relative}?v=${version}'` : entry;
-        }) + close);
+        .replace(SHELL_BLOCK, (whole, open, body, close) => open + stampShellBlock(body) + close)
+        .replace(OPTIONAL_SHELL_BLOCK, (whole, open, body, close) => open + stampShellBlock(body) + close);
 }
 
 function stampTelemetry() {
