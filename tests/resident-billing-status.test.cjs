@@ -415,3 +415,22 @@ test('a failed save tells the manager the reason instead of «try again»', () =
     }
     assert.match(crudSource, /toast\(residentBillingStatusErrorMessage\(error, nextStatus\), 'error'\)/);
 });
+
+test('the suspension warning is the only confirm message that carries line breaks, and it keeps them', () => {
+    // نص التحذير متعدد الأسطر بالتصميم (سطر لكل سجل)، فقاعدة pre-line على العنصر نفسه
+    // هي اللي بتحفظه في أي نبرة. أي رسالة تانية في التطبيق سطر واحد.
+    const at = crudSource.indexOf('function suspendPeriodWarningText');
+    const builder = crudSource.slice(at, at + 900);
+    assert.match(builder, /lines\.join\('\\n'\)/, 'التحذير بيتبني سطر لكل سجل');
+    const files = ['js/crud.js', 'js/cashbox.js', 'js/state.js', 'js/app.js', 'js/settings.js'];
+    const multiline = [];
+    for (const file of files) {
+        const src = read(file);
+        for (const call of src.split('appConfirmRecord({').slice(1)) {
+            const cut = call.indexOf('acceptLabel');
+            const head = call.slice(0, cut > -1 ? cut : 400);
+            if (/message:\s*`[^`]*\n[^`]*`/.test(head)) multiline.push(file);
+        }
+    }
+    assert.deepEqual(multiline, [], 'مفيش رسالة تأكيد تانية فيها سطور جوه القالب');
+});
