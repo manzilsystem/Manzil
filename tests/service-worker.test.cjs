@@ -79,8 +79,9 @@ test('the shell reloads for worker updates but not for the first install', () =>
 
 test('pre-caching tolerates a single missing asset instead of blocking the update', () => {
     assert.ok(!sw.includes('cache.addAll'), 'cache.addAll aborts the whole install on one 404');
-    assert.match(sw, /APP_SHELL\.map\(url => fetch\(url, \{ cache: 'reload' \}\)/);
-    assert.match(sw, /\.catch\(\(\) => undefined\)/);
+    // كل أصل بيتخزن لوحده وبيتسامح مع غيابه (cacheShellAssets)، فالأصل الناقص ما بيوقفش التثبيت.
+    assert.match(sw, /function cacheShellAssets\(cache, urls, cacheMode\) \{[\s\S]*?\.catch\(\(\) => undefined\)/);
+    assert.match(sw, /cacheShellAssets\(cache, APP_SHELL, 'reload'\)/);
 });
 
 test('navigations revalidate the shell so a release lands without clearing the cache', () => {

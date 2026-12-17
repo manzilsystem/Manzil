@@ -257,15 +257,23 @@ function handleModalKeyboard(event) {
 
 let pdfLibraryPromise = null;
 
-function ensurePdfLibrary() {
+/**
+ * بيحمّل حزمة html2pdf أول مرة، وبعد كده بيرجّع نفس الوعد.
+ * @param {'low'|'high'} [priority] أولوية تحميل السكربت؛ التسخين في وقت خامل بيطلبها low.
+ */
+function loadPdfLibrary(priority) {
     if (typeof window.html2pdf === 'function') return Promise.resolve();
     if (pdfLibraryPromise) return pdfLibraryPromise;
 
     pdfLibraryPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         // Self-hosted: the CSP only allows scripts from this origin, so a CDN copy never loads.
-        script.src = 'vendor/html2pdf.bundle.min.js';
+        // البصمة (?v=) بتخلّي الـservice worker يخدّم الحزمة من الكاش بدل ما يسأل الشبكة في كل
+        // تصدير، وبتخلي المسار هو نفسه اللي متخزّن في OPTIONAL_SHELL (src/sw.template.js).
+        const release = String(window.MANZIL_RELEASE || '').trim();
+        script.src = release ? 'vendor/html2pdf.bundle.min.js?v=' + release : 'vendor/html2pdf.bundle.min.js';
         script.async = true;
+        if (priority && 'fetchPriority' in script) /** @type {any} */ (script).fetchPriority = priority;
         script.onload = () => {
             if (typeof window.html2pdf === 'function') resolve();
             else reject(new Error('pdf_library_unavailable'));
@@ -279,6 +287,11 @@ function ensurePdfLibrary() {
     return pdfLibraryPromise;
 }
 
+/** نقطة الدخول اللي كل مسارات التصدير بتنادي عليها؛ بتشارك نفس وعد التسخين. */
+function ensurePdfLibrary() {
+    return loadPdfLibrary('high');
+}
+
 async function initApp() {
     stampCurrentRelease();
     await initSupabaseApp();
@@ -286,6 +299,58 @@ async function initApp() {
     // قبله أي keydown على شاشة الدخول كان بيرمي ReferenceError.
     if (window.manzilShellReady) await window.manzilShellReady;
     document.addEventListener('keydown', handleReportViewKeydown);
+    // التطبيق جاهز: نحضّر مكتبة التصدير وخطوطه في وقت خامل بدل ما أول تصدير يدفع تمنهم.
+    prewarmPdfExport();
+}
+
+// ===== تسخين تصدير PDF في وقت خامل =====
+// أول تصدير بيدفع تمن تحميل الحزمة (946KB، نحو 0.3 ث تحليل وتشغيل على جهاز مكتبي وأكتر على
+// الموبايل) وتحميل أوزان خط Cairo. التسخين بينقل التمن ده لوقت مافيهوش شغل، وما بيغيّرش ناتج
+// التصدير: نفس المكتبة ونفس الخطوط ونفس دالة الرسم.
+const PDF_PREWARM_IDLE_TIMEOUT_MS = 4000;
+const PDF_PREWARM_FALLBACK_DELAY_MS = 1500;
+// نفس أوزان Cairo اللي loadReportPdfFonts (js/reports/core/shared.js) بتحمّلها قبل الرسم.
+const PDF_PREWARM_FONT_WEIGHTS = ['400', '600', '700', '900'];
+const PDF_PREWARM_FONT_SAMPLE = 'تقرير المالك 0123456789';
+/** idle → scheduled → started → done | skipped. بيبدأ مرة واحدة بس في عمر الصفحة. */
+let pdfPrewarmState = 'idle';
+
+/** اتصال بطيء أو Save-Data: التسخين بيتخطّى، وأول تصدير بيحمّل زي الأول وقت الطلب. */
+function pdfPrewarmAllowed() {
+    const connection = /** @type {any} */ (navigator).connection || /** @type {any} */ (navigator).mozConnection || /** @type {any} */ (navigator).webkitConnection;
+    if (!connection) return true;
+    if (connection.saveData) return false;
+    return !/^(slow-2g|2g|3g)$/.test(String(connection.effectiveType || ''));
+}
+
+/** يفك أوزان خط الورقة قبل الرسم، بنفس الطريقة اللي التصدير بيعملها. */
+async function prewarmPdfFonts() {
+    if (typeof document === 'undefined' || !document.fonts || typeof document.fonts.load !== 'function') return;
+    if (typeof loadReportPdfFonts === 'function') { await loadReportPdfFonts(); return; }
+    try {
+        await Promise.all(PDF_PREWARM_FONT_WEIGHTS.map(weight => document.fonts.load(weight + ' 16px Cairo', PDF_PREWARM_FONT_SAMPLE)));
+    } catch (error) { /* التصدير بيحمّل الخطوط تاني، فالناتج بيفضل صح */ }
+}
+
+/**
+ * بيبدأ التسخين مرة واحدة بس، وبيعيد استخدام نفس وعد ensurePdfLibrary، فلو المستخدم ضغط تصدير
+ * في نص التسخين مافيش تحميل تاني للحزمة.
+ */
+function prewarmPdfExport() {
+    if (pdfPrewarmState !== 'idle') return;
+    pdfPrewarmState = 'scheduled';
+    const warm = () => {
+        if (pdfPrewarmState !== 'scheduled') return;
+        if (!pdfPrewarmAllowed()) { pdfPrewarmState = 'skipped'; return; }
+        pdfPrewarmState = 'started';
+        loadPdfLibrary('low')
+            .then(() => prewarmPdfFonts())
+            .catch(() => { /* فشل التسخين مالوش لازمة: التصدير بيحاول بنفسه */ })
+            .then(() => { pdfPrewarmState = 'done'; });
+    };
+    // بعد ما التطبيق يبقى جاهز، وفي وقت مافيهوش رسم ولا تفاعل.
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: PDF_PREWARM_IDLE_TIMEOUT_MS });
+    else setTimeout(warm, PDF_PREWARM_FALLBACK_DELAY_MS);
 }
 
 // The copyright year follows the clock, and the intro screen leaves the DOM once its fade ends.

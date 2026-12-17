@@ -64,15 +64,37 @@ const APP_SHELL = [
     './icons/icon-512.png?v=03dba442ff'
 ];
 
+// حزمة تصدير PDF (946KB) مش على مسار أول رسمة، فمش بتتحط مع الشيل: بتتحضّر في الـinstall
+// كمجموعة منفصلة، وبتتخطّى على اتصال بطيء أو Save-Data عشان ما تكلّفش المستخدم بيانات في أول
+// فتح. لو اتخطّت، أول تصدير بيجيبها بمسارها المُبصَّم (?v=) والفرع تحت بيخزّنها وقتها، فالكاش
+// بيلحقها من أول استخدام.
+const OPTIONAL_SHELL = [
+    './vendor/html2pdf.bundle.min.js'
+];
+
+/** اتصال بطيء أو Save-Data: المجموعة الاختيارية ما بتتحمّلش في الـinstall. */
+function shellWorthPreloading() {
+    const connection = self.navigator && (self.navigator.connection || self.navigator.mozConnection || self.navigator.webkitConnection);
+    if (!connection) return true;
+    if (connection.saveData) return false;
+    return !/^(slow-2g|2g|3g)$/.test(String(connection.effectiveType || ''));
+}
+
+/** تخزين مجموعة روابط؛ الأصل الواحد الغائب ما بيفشّلش التثبيت كله. */
+function cacheShellAssets(cache, urls, cacheMode) {
+    return Promise.all(urls.map(url => fetch(url, { cache: cacheMode })
+        .then(response => (response.ok ? cache.put(url, response) : undefined))
+        .catch(() => undefined)));
+}
+
 self.addEventListener('install', event => {
     // Atomic pre-caching aborts the whole install when a single asset 404s,
     // which silently pins clients to the previous release. Store what is
     // reachable and let the next update retry the rest.
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => Promise.all(APP_SHELL.map(url => fetch(url, { cache: 'reload' })
-                .then(response => (response.ok ? cache.put(url, response) : undefined))
-                .catch(() => undefined))))
+            .then(cache => cacheShellAssets(cache, APP_SHELL, 'reload')
+                .then(() => (shellWorthPreloading() ? cacheShellAssets(cache, OPTIONAL_SHELL, 'default') : undefined)))
             .then(() => self.skipWaiting())
     );
 });
