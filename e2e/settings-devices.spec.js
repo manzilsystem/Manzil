@@ -21,23 +21,25 @@ const CORS = {
     'content-type': 'application/json'
 };
 
-function deviceRows() {
-    // الساعة متجمّدة على ١٠ نوفمبر ١٢:٠٠ بتوقيت القاهرة (١٠:٠٠ UTC) في helpers.js.
+// الصفوف بتتبني من ساعة الصفحة نفسها (متجمّدة في helpers.js) مش من وقت الـrunner،
+// عشان «من ٣ ساعات» تفضل صح على أي ماكينة وأي توقيت.
+async function deviceRowsFromPageClock(page) {
+    const now = await page.evaluate(() => Date.now());
     return [
         {
             device_key: DEVICE_KEYS.current,
             user_agent: ANDROID_CHROME,
             session_count: 1,
-            first_seen_at: '2026-11-09T08:00:00Z',
-            last_active_at: '2026-11-10T09:58:00Z',
+            first_seen_at: new Date(now - 26 * 3600_000).toISOString(),
+            last_active_at: new Date(now - 30_000).toISOString(),
             is_current: true
         },
         {
             device_key: DEVICE_KEYS.other,
             user_agent: WINDOWS_CHROME,
             session_count: 3,
-            first_seen_at: '2026-11-01T08:00:00Z',
-            last_active_at: '2026-11-10T07:00:00Z',
+            first_seen_at: new Date(now - 9 * 24 * 3600_000).toISOString(),
+            last_active_at: new Date(now - 3 * 3600_000).toISOString(),
             is_current: false
         }
     ];
@@ -48,7 +50,7 @@ function deviceRows() {
  * والقائمة بعد الحذف بتبقى من غير الجهاز المطرود.
  */
 async function stubDevices(page, options = {}) {
-    const state = { listCalls: 0, revokeBodies: [], rows: options.rows || deviceRows() };
+    const state = { listCalls: 0, revokeBodies: [], rows: options.rows };
     await page.route('**/rest/v1/rpc/my_login_devices', async route => {
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
         state.listCalls += 1;
@@ -77,18 +79,20 @@ async function openSettings(page) {
     await expect(page.locator('#settingsModal')).toBeVisible();
 }
 
-async function openDevices(page) {
+async function openDevices(page, options = {}) {
     await openSettings(page);
+    const rows = options.rows || await deviceRowsFromPageClock(page);
+    const state = await stubDevices(page, { ...options, rows });
     if (page.viewportSize().width >= 901) {
         await page.locator('.settings-nav-item[data-settings-nav="devices"]').click();
     } else {
         await page.locator('#settings-tab-devices').click();
     }
     await expect(page.locator('#settings-panel-devices')).toBeVisible();
+    return state;
 }
 
 test('the devices section lists every signed-in device and marks the current one', async ({ page }) => {
-    await stubDevices(page);
     await openDevices(page);
 
     await expect(page.locator('#settingsCurrentSectionTitle')).toHaveText('الأجهزة');
@@ -114,8 +118,7 @@ test('the devices section lists every signed-in device and marks the current one
 });
 
 test('revoking a device asks for confirmation and only then closes that session', async ({ page }) => {
-    const state = await stubDevices(page);
-    await openDevices(page);
+    const state = await openDevices(page);
 
     await page.locator(`#settingsDevicesList .settings-device[data-device-key="${DEVICE_KEYS.other}"] .settings-device-revoke`).click();
 
@@ -138,8 +141,7 @@ test('revoking a device asks for confirmation and only then closes that session'
 });
 
 test('cancelling the confirmation leaves every session alone', async ({ page }) => {
-    const state = await stubDevices(page);
-    await openDevices(page);
+    const state = await openDevices(page);
 
     await page.locator(`#settingsDevicesList .settings-device[data-device-key="${DEVICE_KEYS.other}"] .settings-device-revoke`).click();
     await expect(page.locator('#appConfirmModal')).toBeVisible();
@@ -151,8 +153,7 @@ test('cancelling the confirmation leaves every session alone', async ({ page }) 
 });
 
 test('a failing list shows an Arabic error with a retry control instead of an empty section', async ({ page }) => {
-    await stubDevices(page, { listFails: true });
-    await openDevices(page);
+    await openDevices(page, { listFails: true });
 
     await expect(page.locator('#settingsDevicesList .settings-device-error')).toBeVisible();
     await expect(page.locator('#settingsDevicesCountChip')).toHaveText('مش متاح دلوقتي');
@@ -161,7 +162,6 @@ test('a failing list shows an Arabic error with a retry control instead of an em
 
 test('the devices section fits a phone without sideways scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await stubDevices(page);
     await openDevices(page);
 
     const metrics = await page.evaluate(() => {
