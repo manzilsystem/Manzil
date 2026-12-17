@@ -31,7 +31,7 @@ class FixedDate extends Date {
 function loadState() {
     return vm.runInNewContext(
         `${stateSource}\n({ state, normalizeBillingStatus, isResidentSuspendedInMonth, getResidentCurrentBillingState,
-            getSubscriptionAmountForMonth, getMonthlyDueAmountForMonth, calculateCumulativeDebt, residentBillingStatusNote, monthKeyToLabel, getSuspendedMonthsWithPayments,
+            getSubscriptionAmountForMonth, getMonthlyDueAmountForMonth, calculateCumulativeDebt, residentBillingStatusNote, monthKeyToLabel, getSuspendedMonthsWithPayments, getSuspendPeriodRecords,
             getResidentBillingPeriods, getResidentBillingPeriod, closeResidentBillingPeriods,
             setRole: role => { currentUserRole = role; } })`,
         { Date: FixedDate },
@@ -246,10 +246,38 @@ test('the suspension warning lists every suspended month that already carries a 
     assert.deepEqual(Array.from(app.getSuspendedMonthsWithPayments(resident())), [], 'شقة مش موقوفة مفيش تحذير');
 });
 
-test('saving a suspension warns first when a suspended month already carries a payment', () => {
-    assert.match(crudSource, /getSuspendedMonthsWithPayments\(resident, next\)/);
-    assert.match(crudSource, /الدفعة هتفضل محسوبة على الشهر ده/);
-    assert.match(crudSource, /if \(typeof confirm === 'function' && !confirm\(message\)\) return;/);
+test('saving a suspension warns first about every money record inside the period, not payments only', () => {
+    // التحذير القديم كان بيعدّ الدفعات بس ويسيب التسويات والخصومات والأرصدة السابقة،
+    // فالرقم كان بيضيع من غير ما حد يشوفه.
+    assert.match(crudSource, /getSuspendPeriodRecords\(resident, next\.sinceMonth, next\.reviewMonth\)/);
+    assert.match(crudSource, /suspendPeriodWarningText\(periodRecords, next\)/);
+    assert.match(crudSource, /if \(typeof confirm === 'function' && !confirm\(suspendPeriodWarningText/);
+    assert.doesNotMatch(crudSource, /الدفعة هتفضل محسوبة على الشهر ده/);
+});
+
+test('the suspension period records cover payments, settlements, discounts and waivers inside the window', () => {
+    const app = loadState();
+    const apt = resident({ billingStatus: suspended('2024-02-01', '2024-08-01') });
+    app.state.residents = [apt];
+    app.state.income = [
+        { id: 'i1', residentId: 'r1', month: 'مارس 2024', amount: 100, purposeCode: 'subscription' },
+        { id: 'i2', residentId: 'r1', month: 'أبريل 2024', amount: 50, purposeCode: 'settlement' },
+        // بره النافذة أو مش فلوس → ما يظهروش
+        { id: 'i3', residentId: 'r1', month: 'يناير 2024', amount: 100, purposeCode: 'subscription' },
+        { id: 'i4', residentId: 'r1', month: 'مايو 2024', amount: 0, purposeCode: 'subscription' },
+        { id: 'i5', residentId: 'r2', month: 'مارس 2024', amount: 100, purposeCode: 'subscription' }
+    ];
+    app.state.adjustments = [
+        { id: 'a1', residentId: 'r1', effectiveMonth: '2024-06-01', kind: 'discount', amount: 40 },
+        { id: 'a2', residentId: 'r1', effectiveMonth: '2024-07-01', kind: 'waiver', amount: 30 },
+        { id: 'a3', residentId: 'r1', effectiveMonth: '2024-01-01', kind: 'discount', amount: 10 }
+    ];
+    const records = Array.from(app.getSuspendPeriodRecords(apt, '2024-02-01', '2024-08-01'));
+    assert.deepEqual(records.map(item => item.what), ['دفعة', 'دفعة', 'خصم', 'إعفاء']);
+    assert.deepEqual(records.map(item => item.amount), [100, 50, 40, 30]);
+    // تعليق مفتوح: مفيش شهر رجوع، فكل حاجة من البداية داخلة.
+    assert.equal(Array.from(app.getSuspendPeriodRecords(apt, '2024-02-01', null)).length, 4);
+    assert.deepEqual(Array.from(app.getSuspendPeriodRecords(apt, '', '2024-08-01')), []);
 });
 
 test('the month charge itself follows the payment rule, so the statement agrees with the cards', () => {
