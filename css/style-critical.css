@@ -868,26 +868,6 @@ p.text-xs, p.text-sm, p.text-base, span.block.text-xs, span.block.text-sm, li.te
     object-fit: contain;
     filter: drop-shadow(0 10px 26px rgba(0, 0, 0, .55));
 }
-#pinLockModal .auth-brand-kicker{
-    margin: 0;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #4f9dff;
-}
-#pinLockModal .auth-brand-title{
-    margin: 6px 0 0;
-    font-size: 33px;
-    line-height: 1.3;
-    font-weight: 800;
-    color: #f4f8ff;
-    text-shadow: 0 2px 18px rgba(0, 0, 0, .5);
-}
-#pinLockModal .auth-brand-sub{
-    margin: 8px 0 0;
-    font-size: 13px;
-    line-height: 1.7;
-    color: #b9c8dc;
-}
 #pinLockModal .auth-brand-benefits{
     display: flex;
     flex-direction: column;
@@ -1339,13 +1319,7 @@ html[data-theme="light"] #pinLockModal .auth-security-note{
     color: #16233a;
     font-weight: 700;
 }
-html[data-theme="light"] #pinLockModal .auth-brand-kicker{ color: #1553c8; }
-html[data-theme="light"] #pinLockModal .auth-brand-sub{ color: #4a5b70; }
 html[data-theme="light"] #pinLockModal .auth-trust-note{ color: #3d4c60; }
-html[data-theme="light"] #pinLockModal .auth-brand-title{
-    color: #101a2b;
-    text-shadow: 0 1px 14px rgba(255, 255, 255, .85);
-}
 html[data-theme="light"] #pinLockModal .auth-brand-benefits li{
     color: #16233a;
     text-shadow: 0 1px 2px rgba(255, 255, 255, .8);
@@ -1391,7 +1365,6 @@ html[data-theme="light"] #pinLockModal .auth-whatsapp-button{
 #pinLockModal .auth-mode-button{ font-size: 14.5px; }
 #pinLockModal .auth-field input{ height: 58px; font-size: 14.5px; }
 #pinLockModal .auth-submit{ height: 62px; font-size: 16px; }
-#pinLockModal .auth-brand-title{ font-size: 30px; }
 #pinLockModal .auth-brand-benefits li{ font-size: 15px; }
 }
 @media (max-width: 1360px){
@@ -1402,7 +1375,6 @@ html[data-theme="light"] #pinLockModal .auth-whatsapp-button{
         --auth-gap: 72px;
     }
 #pinLockModal .auth-logo-frame{ width: 176px; height: 176px; }
-#pinLockModal .auth-brand-title{ font-size: 25px; }
 }
 @media (max-width: 899px){
 #pinLockModal{
@@ -1446,9 +1418,7 @@ html[data-theme="light"] #pinLockModal .auth-shell{
         align-items: center;
         gap: 0;
     }
-#pinLockModal .auth-brand-kicker, #pinLockModal .auth-brand-title, #pinLockModal .auth-brand-sub{ display: none; }
 #pinLockModal .auth-logo-frame{ width: 128px; height: 128px; }
-#pinLockModal .auth-brand-title{ font-size: 21px; }
 #pinLockModal .auth-brand-benefits, #pinLockModal .auth-trust-note{ display: none; }
 #pinLockModal .auth-login-panel{
         flex: 0 0 auto;
@@ -1490,7 +1460,6 @@ html[data-theme="light"] #pinLockModal .auth-logo-frame img{
 html[data-theme="dark"] #pinLockModal .auth-logo-frame img, html:not([data-theme="light"]) #pinLockModal .auth-logo-frame img{
         filter: drop-shadow(0 10px 26px rgba(3, 10, 30, .70)) drop-shadow(0 0 16px rgba(120, 170, 255, .18));
     }
-#pinLockModal .auth-brand-title{ font-size: 19px; }
 #pinLockModal .auth-login-panel{ padding: 20px 14px 16px; }
 #pinLockModal #pinLockTitle{ font-size: 22px; }
 #pinLockModal .auth-mode-button{ font-size: 12px; gap: 5px; }
