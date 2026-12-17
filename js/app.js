@@ -81,6 +81,10 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function' &&
 
 function getOpenModals() {
     return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]'))
+        // مساحة المنصة لوحة كاملة فوق التطبيق، وليها مودالاتها وقفل التمرير بتاعها
+        // (#platformApp). مودالاتها بتتفتح وتتقفل بـ.ds-modal/.is-open مش بـ.hidden،
+        // فلو حسبناها هنا التطبيق هيفتكرها مفتوحة على طول ويقفل تمرير الصفحة كلها.
+        .filter(modal => !modal.closest('#platformApp'))
         .filter(modal => !modal.classList.contains('hidden'));
 }
 
