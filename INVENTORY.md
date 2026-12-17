@@ -2,27 +2,26 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 09:18 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 09:20 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1563 PR مدموجة على main كلها، منها 21 في آخر ٢٤ ساعة (محسوبة من آخر 94 دمج مقروءين من GitHub).
 - آخر دمج: #1804 chore(security): وقف طبع أعداد الإنتاج + بيانات صناعية في الـfixture + تنضيف ملاحظة الإيصال (17/12 08:56).
-- الموقع بيقدم النسخة 1.4.2 (manzil-705eec502a) من الكوميت 6867b5c8 وآخر main هو 9d0e4ac6، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-705eec502a) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 20/23 خلصت.
+- فحوصات main نفسه: 22/24 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
-- نشر فشل: Deploy Pages على 9d0e4ac6 (17/12 08:56).
-- main نفسه فيه فحص فاشل: Write INVENTORY.md، Required checks green.
+- main نفسه فيه فحص فاشل: Write INVENTORY.md.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -31,7 +30,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (9d0e4ac6) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -84,9 +82,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 9d0e4ac6 (17/12 08:56)، فحوصات 20/23 خضر
-- آخر نشر ناجح على Pages: كوميت 6867b5c8 (17/12 04:23)
-- Deploy Pages 9d0e4ac6: completed/failure (17/12 08:56)
+- main: 9d0e4ac6 (17/12 08:56)، فحوصات 22/24 خضر
+- آخر نشر ناجح على Pages: كوميت 9d0e4ac6 (17/12 09:20)
+- Deploy Pages 9d0e4ac6: completed/success (17/12 08:56)
 - Deploy Pages 6867b5c8: completed/success (17/12 04:06)
 - Deploy Pages 8edccb7b: completed/success (17/12 03:48)
 - Deploy Pages 425c1151: completed/success (17/12 02:24)
