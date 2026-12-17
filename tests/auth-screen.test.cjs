@@ -94,6 +94,24 @@ test('company ownership and contact details appear on sign-in and in the app', (
     assert.match(html, /meta name="author" content="شركة سنا للبرمجيات/);
 });
 
+test('the splash is painted once: nothing in it can animate after the first paint', () => {
+    // العيب اللي دخل: حركة دخول الشعار والاسم والشريط كانت في style.css المؤجل، فبتتطبق أول
+    // مرة بعد أول رسم — الشعار يترسم، يتمسح (opacity 0)، ويرجع تاني. السبلاش مافيهوش حركة
+    // غير الخروج، واللي بيشغّلها js/app.js بعد ما الواجهة تحت جاهزة.
+    const start = css.indexOf('#appSplash {');
+    const end = css.indexOf('@media print { #appSplash');
+    assert.ok(start > -1 && end > start, 'the splash CSS block is missing');
+    const splashBlock = css.slice(start, end);
+    const animated = splashBlock.match(/#appSplash \.app-splash-[^{]+\{[^}]*animation\s*:/g) || [];
+    assert.deepEqual(animated, [], 'splash children must not animate: ' + animated.join(' | '));
+    assert.ok(!/@keyframes app-splash-(logo|fade|bar)\b/.test(css), 'the entrance keyframes must be gone, not renamed');
+    // ومقاس الشعار لازم يكون في الملف الحرج: من غيره بيبدأ 144 (مقاس السمة) وينط لـ153.6
+    // على 390 أول ما style.css يوصل.
+    const critical = fs.readFileSync('css/style-critical.css', 'utf8');
+    assert.match(critical, /#appSplash \.app-splash-logo\{[^}]*width: min\(9rem, 42vw\)/,
+        'the critical file must carry the splash logo size');
+});
+
 test('the sign-in keeps one shell, one heading and one identity panel at every screen size', () => {
     // One shell, one identity panel, one form. The narrow rules re-flow those same
     // elements and drop only the decorative rows, so no size renders a second copy
