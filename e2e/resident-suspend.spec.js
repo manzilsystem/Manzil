@@ -125,3 +125,51 @@ test('an apartment can be suspended with no return month and stays paused until 
     // The suspended month itself costs nothing: the suspension never adds a due.
     expect(result.monthCharge).toBe(0);
 });
+
+test('the suspension warning lists every money record inside the period in the app dialog, and cancelling keeps the flat untouched', async ({ page }) => {
+    await seed(page);
+    const since = await page.evaluate(() => {
+        const now = appNow();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    });
+    // دفعة وتسوية وخصم جوّه فترة التعليق: التحذير لازم يعدّهم كلهم بمبالغهم.
+    await page.evaluate(sinceKey => {
+        const label = monthKeyToLabel(sinceKey);
+        state.income = [{ id: 'i1', residentId: 'r1', month: label, amount: 500, purposeCode: 'subscription' }];
+        state.adjustments = [
+            { id: 'a1', residentId: 'r1', effectiveMonth: sinceKey, kind: 'settlement', amount: 300 },
+            { id: 'a2', residentId: 'r1', effectiveMonth: sinceKey, kind: 'discount', amount: 200 }
+        ];
+    }, since);
+    await page.evaluate(() => openResidentSuspendModal('r1'));
+    await page.selectOption('#residentSuspendReason', 'dispute');
+    await page.locator('#residentSuspendForm button[type="submit"]').click();
+
+    // النافذة المنسّقة بتاعة التطبيق، مش صندوق المتصفح.
+    const dialog = page.locator('#appConfirmModal');
+    await expect(dialog).toBeVisible();
+    const text = await page.locator('#appConfirmMessage').innerText();
+    expect(text).toContain('دفعة ٥٠٠');
+    expect(text).toContain('تسوية ٣٠٠');
+    expect(text).toContain('خصم ٢٠٠');
+    expect(text).toContain('مفيش ترحيل تلقائي');
+    // النص محافظ على أسطره (سطر لكل سجل) جوه النافذة.
+    const lines = await page.locator('#appConfirmMessage').evaluate(el => el.textContent.split('\n').filter(Boolean).length);
+    expect(lines).toBeGreaterThanOrEqual(5);
+
+    // الإلغاء: مفيش تعليق اتحفظ ولا نداء بعُت.
+    await page.locator('#appConfirmModal .ds-modal__close').click();
+    await expect(dialog).toBeHidden();
+    expect(await page.evaluate(() => window.__remoteCalls.length)).toBe(0);
+    expect(await page.evaluate(() => state.residents.find(r => r.id === 'r1').billingStatus ?? null)).toBeNull();
+
+    // والتأكيد بيكمّل التعليق.
+    await page.evaluate(() => openResidentSuspendModal('r1'));
+    await page.selectOption('#residentSuspendReason', 'dispute');
+    await page.locator('#residentSuspendForm button[type="submit"]').click();
+    await expect(dialog).toBeVisible();
+    await page.locator('#appConfirmSubmit').click();
+    await expect(dialog).toBeHidden();
+    expect(await page.evaluate(() => window.__remoteCalls.length)).toBe(1);
+    expect(await page.evaluate(() => window.__remoteCalls[0].status.status)).toBe('suspended');
+});

@@ -105,6 +105,15 @@
         }
     };
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject, { once: true });
-    else inject();
+    // الحزمة كانت بتتحقن على DOMContentLoaded، وده بيحصل قبل أول رسم: إدخال ٣٠ وسم سكربت
+    // + إعادة حساب التنسيق والـlayout اللي بيعمله التطبيق وقتها بيأخروا رسم شاشة الدخول
+    // نفسه (~٤٠٠ مللي على الموبايل). فبنستنى أول إطارين (أول رسم خلص) وبعدها نحقن.
+    // شاشة الدخول مش محتاجة الحزمة عشان تتكتب فيها؛ أي ضغطة عليها قبل وصولها بتتنفّذ لما
+    // توصل من خلال window.manzilShellReady في js/app.js.
+    const injectAfterFirstPaint = () => {
+        if (typeof requestAnimationFrame !== 'function') { inject(); return; }
+        requestAnimationFrame(() => { requestAnimationFrame(inject); });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectAfterFirstPaint, { once: true });
+    else injectAfterFirstPaint();
 })();
