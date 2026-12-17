@@ -2189,6 +2189,14 @@ function routeNotificationAction(actionPath, options = {}) {
         if (typeof switchSettingsTab === 'function') switchSettingsTab(raw === '#settings-backup' ? 'backup' : 'notifications');
         return true;
     }
+    // قسم «الأجهزة»: إشعار «دخل جهاز جديد» بيودّي هنا عشان صاحب الحساب يشوف الجهاز
+    // ويطرده لو مش عارفه — من غير المسار ده التنبيه بيقف عند «اتقري».
+    if (raw === '#settings-devices') {
+        if (typeof openSettingsModal !== 'function') return false;
+        openSettingsModal();
+        if (typeof switchSettingsTab === 'function') switchSettingsTab('devices');
+        return true;
+    }
     if (raw === '#arrears-reminders') {
         if (typeof openArrearsRemindersList !== 'function') return false;
         openArrearsRemindersList('');
