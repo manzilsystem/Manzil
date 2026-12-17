@@ -25,6 +25,13 @@ test('the new-device notification is written with the devices path', () => {
 
 test('the rows written before the fix are repaired with an update, never deleted', () => {
     assert.match(migration, /update public\.notifications\s+set action_path = '#settings-devices'\s+where kind = 'login_new_device'/);
+    // التريجر بيمنع تعديل محتوى الإشعارات لغير المدير: الإصلاح بيوقفه في نفس الترانزاكشن
+    // وبيرجّعه فورًا، مش بيشيله.
+    const disable = migration.indexOf('disable trigger protect_notification_fields');
+    const enable = migration.indexOf('enable trigger protect_notification_fields');
+    const update = migration.indexOf("set action_path = '#settings-devices'");
+    assert.ok(disable > 0 && enable > disable && update > disable && update < enable, 'the repair runs between disable and enable');
+    assert.equal(/drop trigger/i.test(migration), false, 'the guard trigger is never dropped');
     const sql = migration.split('\n').filter(line => !line.trim().startsWith('--')).join('\n');
     assert.equal(/delete from public\.notifications/i.test(sql), false, 'the repair never deletes the notice');
 });
