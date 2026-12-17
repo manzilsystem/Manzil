@@ -148,6 +148,9 @@
     // nothing to lose, so there the update applies itself after a short notice.
     const UPDATE_NOTICE_DELAY = 1500;
     const UPDATE_TEXT_READY = 'فيه نسخة جديدة، حدّث لما تخلص';
+    // المحاولة اليدوية اللي ما نجحتش (النسخة لسه بتوصل من الكاش) لازم تقول للمستخدم إنه
+    // يعيد المحاولة بنفسه — من غير أي retry تلقائي، فمفيش لوب reload.
+    const UPDATE_TEXT_WAITING = 'النسخة الجديدة لسه بتوصل… دوس «حدّث الآن» تاني بعد شوية';
     const UPDATE_TEXT_DONE = 'تم التحديث';
     // The line sits in the page flow at the top: it never floats over the content,
     // and it carries the one button that takes the update.
@@ -250,7 +253,9 @@
         // release, so the attempt is retried on a backoff instead of prompting
         // again, and the tries stop once they are spent.
         if (pendingRelease && readReloadGuard() === pendingRelease) {
-            if (readStoredNumber(RELOAD_TRIES_KEY) >= RELOAD_TRIES) {
+            // محاولة المستخدم اليدوية مش محسوبة على حد المحاولات التلقائية: هو اللي بيقرر
+            // يعيد، والشريط بيقوله إن النسخة لسه بتوصل.
+            if (!updateAccepted && readStoredNumber(RELOAD_TRIES_KEY) >= RELOAD_TRIES) {
                 setUpdateBar(UPDATE_TEXT_READY);
                 return;
             }
@@ -287,7 +292,8 @@
                 const shellReady = await shellServesRelease(pendingRelease);
                 if (reloading || !updatePending) return;
                 if (!shellReady) {
-                    setUpdateBar(UPDATE_TEXT_READY);
+                    // النسخة لسه بتوصل: الشريط بيفضل ظاهر بيقول الحقيقة، والمستخدم يقدر يعيد.
+                    setUpdateBar(updateAccepted ? UPDATE_TEXT_WAITING : UPDATE_TEXT_READY);
                     scheduleShellProbe();
                     return;
                 }
