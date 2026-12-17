@@ -5101,6 +5101,103 @@ body.owner-mode nav[aria-label="التنقل الرئيسي"] { display: none !i
     color: var(--state-danger);
     background: var(--settings-danger-veil-8);
 }
+/* ---------- الأجهزة ---------- */
+#settingsModal .settings-device-list {
+    display: grid;
+    gap: var(--space-70);
+}
+#settingsModal .settings-device {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-85);
+    padding: var(--space-85) var(--space-100);
+    border: 1px solid var(--settings-line);
+    border-radius: var(--radius-lg);
+    background: var(--settings-surface-raised);
+}
+#settingsModal .settings-device.is-current {
+    border-color: color-mix(in srgb, var(--settings-accent, var(--settings-gold)) 42%, transparent);
+    background: color-mix(in srgb, var(--settings-accent, var(--settings-gold)) 7%, var(--settings-surface-raised));
+}
+#settingsModal .settings-device-kind {
+    flex: 0 0 auto;
+    padding: var(--space-15) var(--space-70);
+    border: 1px solid var(--settings-line);
+    border-radius: var(--radius-pill);
+    color: var(--settings-muted);
+    background: color-mix(in srgb, var(--settings-muted) 8%, transparent);
+    font-size: var(--font-62);
+    font-weight: var(--weight-800);
+    line-height: var(--leading-175);
+}
+#settingsModal .settings-device.is-current .settings-device-kind {
+    border-color: color-mix(in srgb, var(--settings-accent, var(--settings-gold)) 34%, transparent);
+    color: var(--settings-accent, var(--settings-gold));
+    background: color-mix(in srgb, var(--settings-accent, var(--settings-gold)) 10%, transparent);
+}
+#settingsModal .settings-device-copy {
+    flex: 1 1 12rem;
+    min-width: 0;
+    text-align: start;
+}
+#settingsModal .settings-device-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-40);
+}
+#settingsModal .settings-device-name {
+    color: var(--settings-text);
+    font-size: var(--font-76);
+    font-weight: var(--weight-900);
+}
+#settingsModal .settings-device-badge {
+    padding: var(--space-none) var(--space-45);
+    border: 1px solid color-mix(in srgb, var(--settings-accent, var(--settings-gold)) 38%, transparent);
+    border-radius: var(--radius-pill);
+    color: var(--settings-accent, var(--settings-gold));
+    background: color-mix(in srgb, var(--settings-accent, var(--settings-gold)) 12%, transparent);
+    font-size: var(--font-58);
+    font-weight: var(--weight-800);
+    line-height: var(--leading-190);
+}
+#settingsModal .settings-device-summary {
+    margin-top: var(--space-15);
+    color: var(--settings-muted);
+    font-size: var(--font-62);
+    line-height: var(--leading-175);
+}
+#settingsModal .settings-device-note {
+    flex: 1 1 100%;
+    text-align: start;
+    margin-top: var(--space-15);
+    color: var(--settings-muted);
+    font-size: var(--font-58);
+    line-height: var(--leading-175);
+}
+#settingsModal .settings-device-revoke {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+#settingsModal .settings-device-actions {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: var(--space-70);
+}
+#settingsModal .settings-device-error {
+    color: var(--state-danger);
+}
+@media (max-width: 639.98px) {
+    #settingsModal .settings-device {
+        align-items: flex-start;
+    }
+    #settingsModal .settings-device-revoke {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
 #settingsModal .settings-secondary-button.is-danger:hover {
     border-color: var(--settings-danger-veil-50);
     color: var(--settings-danger-hover-ink);

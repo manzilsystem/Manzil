@@ -53,7 +53,7 @@ test('الدخول مفتوح لما الميزة مش موجودة (fail-open)'
     assert.match(requireFn, /catch \{\s*\n\s*return true;/);
 });
 
-test('اختبار المتصفح بيتوقع ١١ كارت في البيئة اللي مفيهاش MFA', () => {
+test('اختبار المتصفح بيتوقع ١٢ كارت في البيئة اللي مفيهاش MFA', () => {
     const spec = read('e2e', 'settings.spec.js');
-    assert.match(spec, /toHaveCount\(11\)/);
+    assert.match(spec, /toHaveCount\(12\)/);
 });

@@ -169,3 +169,13 @@ interface Window {
         [key: string]: unknown;
     };
 }
+
+// js/devices.js — قسم «الأجهزة» في الإعدادات (قراءة الجلسات وإخراج جهاز)
+declare function loadSettingsDevices(): Promise<unknown>;
+declare function renderSettingsDevices(rows: unknown[]): void;
+declare function refreshSettingsDevices(): Promise<unknown>;
+declare function deviceLabel(userAgent: string | null | undefined): { platform: string; browser: string; icon: string; title: string };
+declare function deviceActivityLabel(value: unknown, nowMs?: number): string;
+declare function deviceRowsForDisplay(rows: unknown, nowMs?: number): Array<{ key: string; title: string; icon: string; platform: string; current: boolean; sessions: number; activity: string; activityAt: number }>;
+declare function deviceSummaryText(device: { activity: string; sessions: number }): string;
+declare function revokeSettingsDevice(deviceKey: string, label: string, button?: HTMLElement | null): Promise<boolean>;

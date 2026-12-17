@@ -95,6 +95,10 @@
                             <span class="settings-nav-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>الحساب والصلاحيات</b><small>المدير ودخول الملاك</small></span>
                         </button>
+                        <button type="button" class="settings-nav-item" data-settings-nav="devices" data-on="click" data-action="switchSettingsTab" data-args='["devices"]'>
+                            <span class="settings-nav-icon"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></span>
+                            <span class="settings-nav-copy"><b>الأجهزة</b><small>الجلسات المفتوحة وإخراج جهاز</small></span>
+                        </button>
                         <button type="button" class="settings-nav-item" data-settings-nav="security" data-on="click" data-action="switchSettingsTab" data-args='["security"]'>
                             <span class="settings-nav-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
                             <span class="settings-nav-copy"><b>الأمان</b><small>التحقق بخطوتين ورموز الاسترجاع</small></span>
@@ -158,6 +162,9 @@
                             </button>
                             <button type="button" class="settings-card" data-tone="indigo" id="settings-tab-account" aria-controls="settings-panel-account" data-on="click" data-action="switchSettingsTab" data-args='["account"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الحساب والصلاحيات</b><small>حساب المدير وإدارة دخول الملاك</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="settings-card" data-tone="teal" id="settings-tab-devices" aria-controls="settings-panel-devices" data-on="click" data-action="switchSettingsTab" data-args='["devices"]'>
+                                <span class="settings-card-icon"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الأجهزة</b><small>الأجهزة اللي داخلة على حسابك وإخراج جهاز</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
                             </button>
                             <button type="button" class="settings-card" data-tone="emerald" id="settings-tab-security" aria-controls="settings-panel-security" data-on="click" data-action="switchSettingsTab" data-args='["security"]'>
                                 <span class="settings-card-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><span class="settings-card-copy"><b>الأمان</b><small>التحقق بخطوتين والرموز الاحتياطية</small></span><i class="fa-solid fa-arrow-left settings-card-arrow" aria-hidden="true"></i>
@@ -784,6 +791,36 @@
                                 <button type="button" data-on="click" data-action="lockCurrentSession" class="settings-secondary-button is-danger"><i class="fa-solid fa-lock" aria-hidden="true"></i> قفل الجلسة وتبديل المستخدم</button>
                             </div>
                         </div>
+                    </section>
+                    <section id="settings-panel-devices" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-devices">
+                        <div class="settings-section-heading">
+                            <span class="settings-section-icon"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></span>
+                            <div class="settings-heading-copy">
+                                <h4>الأجهزة</h4>
+                                <p>كل جهاز داخل على حسابك بجلسة مفتوحة، وآخر نشاط له. لو شوفت جهاز مش عارفه، اطرده من هنا وغيّر كلمة المرور.</p>
+                            </div>
+                            <div class="settings-heading-meta" aria-label="حالة القسم">
+                                <span class="settings-chip" id="settingsDevicesCountChip">جارٍ التحقق…</span>
+                            </div>
+                        </div>
+
+                        <section class="settings-subsection" aria-labelledby="settingsDevicesListTitle">
+                            <div class="settings-subsection-heading">
+                                <span class="settings-subsection-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+                                <div class="settings-subsection-copy">
+                                    <h5 id="settingsDevicesListTitle">الجلسات المفتوحة</h5>
+                                    <p>«الجهاز ده» هو اللي انت شغال منه دلوقتي ومش بيتطرد من هنا. إخراج أي جهاز تاني بيقفل جلسته، ومش هيرجع يفتح إلا بكلمة المرور.</p>
+                                </div>
+                            </div>
+                            <div id="settingsDevicesList" class="settings-device-list" aria-live="polite">
+                                <p class="settings-help">جارٍ تحميل الأجهزة…</p>
+                            </div>
+                            <p id="settingsDevicesNote" class="settings-help" role="status" aria-live="polite"></p>
+                            <div class="settings-device-actions">
+                                <button type="button" id="settingsDevicesRefresh" data-on="click" data-action="refreshSettingsDevices" class="settings-secondary-button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> تحديث القائمة</button>
+                            </div>
+                            <p class="settings-help">الجلسة المقفولة بتخلص فورًا على السيرفر، والجهاز المفتوح بيطلع لوحده خلال ساعة على الأكثر (لحد ما رمز الجلسة ينتهي). والجلسات القديمة اللي اتسجلت قبل تحديث ده بتظهر باسم «جهاز غير معروف».</p>
+                        </section>
                     </section>
                     <section id="settings-panel-abdo" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-abdo">
                         <div class="settings-abdo-card">
