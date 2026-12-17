@@ -2,23 +2,23 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 17/12 17:00 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
+آخر توليد: 17/12 17:03 (توقيت القاهرة) | الريبو: manzilsystem/Manzil
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1575 PR مدموجة على main كلها، منها 24 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1814 feat(platform): دالة إنشاء عقار آمنة لصاحب المنصة (17/12 16:48).
-- الموقع بيقدم النسخة 1.4.2 (manzil-5d224ac498) من الكوميت a18051f2 وآخر main هو 9ce8dacf، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-336bfe41a9) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- #1817 فوتر الدخول: بصمة الإصدار الحقيقي جنب رقم النسخة: فحوصات شغالة: 12/19 خلصت.
-- #1822 بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح: فحوصات شغالة: 6/19 خلصت.
+- #1817 فوتر الدخول: بصمة الإصدار الحقيقي جنب رقم النسخة: فحوصات شغالة: 17/19 خلصت.
+- #1822 بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح: فحوصات شغالة: 13/19 خلصت.
 - #1823 feat(settings): قسم «الأجهزة» — الجلسات المفتوحة وإخراج جهاز واحد: فحوصات شغالة: 19/20 خلصت.
-- #1824 تحذير التعليق: الأسطر تفضل محفوظة في النبرة المحايدة: فحوصات شغالة: 5/18 خلصت.
-- نشر شغال: Deploy Pages على 9ce8dacf (في الطابور من 17/12 16:48).
-- فحوصات main نفسه: 21/24 خلصت.
+- #1824 تحذير التعليق: الأسطر تفضل محفوظة في النبرة المحايدة: فحوصات شغالة: 12/18 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 24/26 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -34,7 +34,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (9ce8dacf) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -52,11 +51,11 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | blocked | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
-| [#1817](https://github.com/manzilsystem/Manzil/pull/1817) | فوتر الدخول: بصمة الإصدار الحقيقي جنب رقم النسخة | d93540f1 | 12/19، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 12/19 خلصت |
+| [#1817](https://github.com/manzilsystem/Manzil/pull/1817) | فوتر الدخول: بصمة الإصدار الحقيقي جنب رقم النسخة | d93540f1 | 17/19، فاشل 0، شغال 2 | blocked | فحوصات شغالة: 17/19 خلصت |
 | [#1818](https://github.com/manzilsystem/Manzil/pull/1818) | docs(ops): التطبيق على الإنتاج بالإيد — التكامل مش بيطبّق الهجرات لحظة الدمج | a1890e4e | 11/11، فاشل 0، شغال 0 | clean | مسودة (draft) |
-| [#1822](https://github.com/manzilsystem/Manzil/pull/1822) | بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح | 5e62b287 | 6/19، فاشل 0، شغال 13 | blocked | فحوصات شغالة: 6/19 خلصت |
+| [#1822](https://github.com/manzilsystem/Manzil/pull/1822) | بوابة المالك: زر البلاغ يختفي لو مفيش مستحق · توست المالك تحت الشيت · PIN بدون فقاعة المتصفح | 5e62b287 | 13/19، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 13/19 خلصت |
 | [#1823](https://github.com/manzilsystem/Manzil/pull/1823) | feat(settings): قسم «الأجهزة» — الجلسات المفتوحة وإخراج جهاز واحد | e05e22b1 | 19/20، فاشل 0، شغال 1 | blocked | فحوصات شغالة: 19/20 خلصت |
-| [#1824](https://github.com/manzilsystem/Manzil/pull/1824) | تحذير التعليق: الأسطر تفضل محفوظة في النبرة المحايدة | e5710955 | 5/18، فاشل 0، شغال 13 | blocked | فحوصات شغالة: 5/18 خلصت |
+| [#1824](https://github.com/manzilsystem/Manzil/pull/1824) | تحذير التعليق: الأسطر تفضل محفوظة في النبرة المحايدة | e5710955 | 12/18، فاشل 0، شغال 6 | blocked | فحوصات شغالة: 12/18 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -92,14 +91,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 9ce8dacf (17/12 16:48)، فحوصات 21/24 خضر
-- آخر نشر ناجح على Pages: كوميت a18051f2 (17/12 15:55)
-- Deploy Pages 9ce8dacf: queued (17/12 16:48)
+- main: 9ce8dacf (17/12 16:48)، فحوصات 24/26 خضر
+- آخر نشر ناجح على Pages: كوميت 9ce8dacf (17/12 17:03)
+- Deploy Pages 9ce8dacf: completed/success (17/12 16:48)
 - Deploy Pages 6c3ec91c: completed/failure (17/12 15:40)
 - Deploy Pages 2c6c166f: completed/cancelled (17/12 15:40)
 - Deploy Pages a18051f2: completed/success (17/12 15:01)
 - Deploy Pages 3e497382: completed/cancelled (17/12 14:50)
-- version.json على الموقع: version=1.4.2، release=manzil-5d224ac498
+- version.json على الموقع: version=1.4.2، release=manzil-336bfe41a9
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
