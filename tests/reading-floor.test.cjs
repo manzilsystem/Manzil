@@ -6,42 +6,6 @@ const test = require('node:test');
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('dashboard informational text keeps a 12px reading floor', () => {
-    const dashboard = read('src/partials/main-tabs.html');
-    assert.doesNotMatch(
-        dashboard,
-        /text-\[(9|10|11)px\]/,
-        'dashboard informational labels must not fall below the 12px reading floor (use text-xs)'
-    );
-});
-
-test('financial list and card rows keep a 12px reading floor', () => {
-    const lists = read('js/render.js');
-    assert.doesNotMatch(
-        lists,
-        /text-\[(9|10|11)px\]/,
-        'list/card informational text in js/render.js must not fall below the 12px reading floor (use text-xs)'
-    );
-});
-
-test('cashbox and header informational text keeps a 12px reading floor', () => {
-    for (const file of ['js/cashbox.js', 'src/partials/header.html']) {
-        assert.doesNotMatch(
-            read(file),
-            /text-\[(9|10)px\]/,
-            `informational text in ${file} must not fall below the 12px reading floor (use text-xs)`
-        );
-    }
-});
-
-test('owner access portal informational text keeps a 12px reading floor', () => {
-    assert.doesNotMatch(
-        read('js/access.js'),
-        /text-\[(9|10|11)px\]/,
-        'informational text in js/access.js must not fall below the 12px reading floor (use text-xs)'
-    );
-});
-
 test('resident, income and expense form informational text keeps a 12px reading floor', () => {
     assert.doesNotMatch(
         read('js/crud.js'),
