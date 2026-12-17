@@ -1847,6 +1847,37 @@ function getSuspendedMonthsWithPayments(resident, status = getResidentBillingPer
     return Array.from(labels).sort((a, b) => String(monthLabelToKey(a)).localeCompare(String(monthLabelToKey(b))));
 }
 
+// كل السجلات المالية اللي بتقع جوّه فترة التعليق: دفعات (اشتراك أو تسوية) وأي تسوية/خصم/إعفاء.
+// الشهر المعلّق مش مستحق، فالسجلات دي بتفضل مسجلة من غير شهر تحسب عليه — لازم تتحذّر قبل التعليق،
+// مش الدفعات بس. بيرجّع { key, what, amount } مرتب بالمفتاح.
+const SUSPEND_PERIOD_KIND_LABELS = Object.freeze({ settlement: 'تسوية', discount: 'خصم', waiver: 'إعفاء' });
+
+function getSuspendPeriodRecords(resident, sinceKey, reviewKey) {
+    if (!resident) return [];
+    const since = String(sinceKey || '').slice(0, 7);
+    if (!since) return [];
+    // تعليق مفتوح ملهوش آخر: كل حاجة من شهر البداية داخل النافذة.
+    const review = reviewKey ? String(reviewKey).slice(0, 7) : '9999-12';
+    const inside = key => Boolean(key) && key.slice(0, 7) >= since && key.slice(0, 7) < review;
+    const records = [];
+    for (const payment of (Array.isArray(state.income) ? state.income : [])) {
+        if (payment.residentId !== resident.id) continue;
+        if (payment.purposeCode && !['subscription', 'settlement'].includes(payment.purposeCode)) continue;
+        if (!(Number(payment.amount) > 0)) continue;
+        const key = monthLabelToKey(payment.month);
+        if (!inside(key)) continue;
+        records.push({ key, what: 'دفعة', amount: Number(payment.amount) || 0 });
+    }
+    for (const adjustment of (Array.isArray(state.adjustments) ? state.adjustments : [])) {
+        if (adjustment.residentId !== resident.id) continue;
+        if (!(Number(adjustment.amount) > 0)) continue;
+        const key = String(adjustment.effectiveMonth || '');
+        if (!inside(key)) continue;
+        records.push({ key, what: SUSPEND_PERIOD_KIND_LABELS[adjustment.kind] || 'تسوية', amount: Number(adjustment.amount) || 0 });
+    }
+    return records.sort((a, b) => String(a.key).localeCompare(String(b.key)));
+}
+
 function getSettlementAdjustmentForMonth(residentId, month) {
     const monthKey = monthLabelToKey(month);
     if (!residentId || !monthKey) return null;
@@ -1943,6 +1974,20 @@ function getMonthlyDueAmountForMonth(resident, month) {
     const due = Number(suspended ? getSubscriptionRateForMonth(resident, month) : getSubscriptionAmountForMonth(resident, month)) || 0;
     const adjusted = Number(getAdjustmentAmountForMonth(resident.id, month)) || 0;
     return Math.max(0, Math.round((due - adjusted) * 100)) / 100;
+}
+
+/**
+ * اللي يتقال تحت رقم «المتبقي» لما يكون صفر. شهر مش عليه تكلفة (اشتراك صفر، إعفاء كامل،
+ * شقة معلّقة) مش «مسدد» — هو ببساطة مفيش عليه مستحق. بيرجّع '' لما يكون فيه مستحق،
+ * فالنداء اللي بيستخدمه يفضل يقول «تم السداد» في الحالة العادية.
+ */
+function getZeroDueMonthNote(resident, month) {
+    if (!resident) return '';
+    const key = monthLabelToKey(month);
+    if (key && typeof isResidentSuspendedInMonth === 'function' && isResidentSuspendedInMonth(resident, key)) {
+        return 'الشقة معلّقة هذا الشهر';
+    }
+    return Math.round(getMonthlyDueAmountForMonth(resident, month) * 100) <= 0 ? 'لا مستحق هذا الشهر' : '';
 }
 
 function getMonthlyDuePaidAmount(residentId, month) {
