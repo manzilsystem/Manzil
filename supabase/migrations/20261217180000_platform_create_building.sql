@@ -21,6 +21,7 @@
 --
 -- ROLLBACK:
 --   drop function if exists public.create_building_with_manager(text, text, uuid, integer, integer);
+--   alter table public.buildings drop column if exists opening_balance_confirmed_at;
 
 create or replace function public.create_building_with_manager(
     p_name text,
@@ -131,6 +132,15 @@ $$;
 
 revoke all on function public.create_building_with_manager(text, text, uuid, integer, integer) from public, anon;
 grant execute on function public.create_building_with_manager(text, text, uuid, integer, integer) to authenticated;
+
+-- «تم المرور على الرصيد الافتتاحي»: صفر مش معناه إن الرصيد اتحدد. العلامة دي بتتكتب
+-- لما المدير يحفظ الإعدادات (اللي فيها خانة الرصيد)، فبند التجهيز في المنصة بيفرّق بين
+-- «صفر متعمّد» و«لسه ما اتحددش». أي حد يقدر يعرف من العمود ده لو المبنى اتظبط.
+alter table public.buildings
+    add column if not exists opening_balance_confirmed_at timestamptz;
+
+comment on column public.buildings.opening_balance_confirmed_at is
+'لما المدير يحفظ الإعدادات (فيها خانة الرصيد الافتتاحي) بنسجّل الوقت هنا. null = لسه ما اتحددش، والقيمة نفسها مش شرط تكون أكبر من صفر.';
 
 -- سجل التدقيق الموثوق كان بيغطي تعديل المبنى بس (AFTER UPDATE)، فمبنى بيتعمل لأول مرة
 -- كان بيوصل لسجل audit_logs (اللي نصه بيتكوّن في المتصفح) من غير أي صف في

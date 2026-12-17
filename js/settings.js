@@ -1406,7 +1406,10 @@ async function saveSettings() {
     const { data: messageSettingsRow, error: messageSettingsError } = await supabaseClient.from('buildings')
         .update({
             receipt_thank_you_template: receiptThankYou || null,
-            arrears_reminder_template: reminderTemplate || null
+            arrears_reminder_template: reminderTemplate || null,
+            // «تم المرور على الرصيد الافتتاحي»: المدير شاف الخانة وحفظ، فصفر بقى قيمة مقصودة
+            // مش «لسه ما اتحددش». لوحة المنصة بتقرا العمود ده في بند التجهيز.
+            opening_balance_confirmed_at: new Date().toISOString()
         })
         .eq('id', activeBuildingId)
         .select('id')

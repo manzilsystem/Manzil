@@ -5,7 +5,7 @@
     'use strict';
 
     const CACHE_MS = 45000;
-    const BUILDING_COLUMNS = 'id,name,city,manager_name,default_subscription,starting_balance,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,created_at';
+    const BUILDING_COLUMNS = 'id,name,city,manager_name,default_subscription,starting_balance,payment_settings,subscription_due_day,subscription_grace_days,payment_allocation_policy,opening_balance_confirmed_at,created_at';
     const RESIDENT_COLUMNS = 'id,user_id,name,apartment_number,floor,phone,monthly_amount,created_at,billing_start_month';
     const INCOME_COLUMNS = 'id,resident_id,amount,month,notes,payment_method,cash_account_code,purpose_code,settlement_adjustment_id,paid_at';
 
@@ -282,7 +282,8 @@
        القواعد (متفقة مع شاشات التطبيق نفسها):
          • الشقق: فيه شقة واحدة على الأقل.
          • بداية المحاسبة: كل الشقق ليها شهر بداية (شاشة الشقة بتطلبه مرة واحدة لكل شقة).
-         • الرصيد الافتتاحي: أكبر من صفر (صفر = لسه ما اتحددش).
+         • الرصيد الافتتاحي: علامة «تم المرور» (opening_balance_confirmed_at) أو رصيد أكبر من صفر —
+           عشان صفر متعمّد ما يفضلش بند ناقص للأبد.
          • طرق الدفع: طريقة غير الكاش مفعّلة وبياناتها مكتملة بنفس شروط حفظ الإعدادات
            (محفظة ← رقم، إنستاباي ← عنوان، تحويل بنكي ← حساب أو IBAN).
          • حسابات الملاك: شقة واحدة على الأقل ليها حساب مالك مربوط. */
@@ -309,8 +310,11 @@
                 hint: 'المدير: الشقق ← تعديل بيانات الشقة ← بداية المحاسبة (لكل شقة مرة واحدة).'
             },
             {
-                key: 'openingBalance', label: 'الرصيد الافتتاحي', ok: Number(building && building.starting_balance) > 0,
-                hint: 'المدير: الإعدادات ← الرصيد الافتتاحي للخزنة.'
+                key: 'openingBalance',
+                label: 'الرصيد الافتتاحي',
+                // «تم» لو المدير مرّ على الإعدادات وحفظ (حتى لو الرصيد صفر)، أو فيه رصيد فعلي.
+                ok: Boolean(building && building.opening_balance_confirmed_at) || Number(building && building.starting_balance) > 0,
+                hint: 'المدير: الإعدادات ← الرصيد الافتتاحي للخزنة ← حفظ (صفر مقصود بيتسجّل كمان).'
             },
             {
                 key: 'payments', label: 'طرق الدفع', ok: paymentsReady,

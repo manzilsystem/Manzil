@@ -62,10 +62,23 @@ test('بداية المحاسبة لازم تكون على كل الشقق، م�
     assert.equal(full.find(item => item.key === 'billingStart').ok, true);
 });
 
-test('الرصيد الافتتاحي صفر معناه لسه ما اتحددش', () => {
-    assert.equal(data.setupForBuilding(BUILDING, { residents: [] }).find(i => i.key === 'openingBalance').ok, false);
+test('الرصيد الافتتاحي: صفر من غير علامة «تم المرور» ناقص، وصفر مع العلامة مكتمل', () => {
+    const untouched = data.setupForBuilding(BUILDING, { residents: [] }).find(i => i.key === 'openingBalance');
+    assert.equal(untouched.ok, false);
+
     const withBalance = Object.assign({}, BUILDING, { starting_balance: 1500 });
     assert.equal(data.setupForBuilding(withBalance, { residents: [] }).find(i => i.key === 'openingBalance').ok, true);
+
+    // صفر متعمّد: المدير حفظ الإعدادات فاتسجل وقت المرور
+    const confirmedZero = Object.assign({}, BUILDING, { starting_balance: 0, opening_balance_confirmed_at: '2026-12-17T12:00:00Z' });
+    assert.equal(data.setupForBuilding(confirmedZero, { residents: [] }).find(i => i.key === 'openingBalance').ok, true);
+});
+
+test('حفظ الإعدادات بيسجّل علامة «تم المرور» على الرصيد الافتتاحي', () => {
+    const settings = read('js/settings.js');
+    assert.match(settings, /opening_balance_confirmed_at: new Date\(\)\.toISOString\(\)/);
+    const data = read('js/platform/platform-data.js');
+    assert.match(data, /opening_balance_confirmed_at/, 'اللوحة لازم تقرا العمود');
 });
 
 test('طرق الدفع: مفعّلة من غير بيانات ما تتعدش مكتملة، وأي طريقة غير الكاش ببياناتها تكفي', () => {
