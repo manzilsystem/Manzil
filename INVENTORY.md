@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 18/12 17:21 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
+آخر توليد: 18/12 17:23 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1592 PR مدموجة على main كلها، منها 12 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1843 chore: سطر تعليق مؤقت لاختبار شريط التحديث على الإنتاج (18/12 17:08).
-- الموقع بيقدم النسخة 1.4.2 (manzil-3b6882f864) من الكوميت 1ea409b3 وآخر main هو 3953fa8b، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-f5ed78ff39) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على 3953fa8b (بيتنفذ من 18/12 17:08).
-- فحوصات main نفسه: 19/21 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 22/23 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,7 +29,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (3953fa8b) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -82,14 +81,14 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 3953fa8b (18/12 17:08)، فحوصات 19/21 خضر
-- آخر نشر ناجح على Pages: كوميت 1ea409b3 (18/12 15:29)
-- Deploy Pages 3953fa8b: in_progress (18/12 17:08)
+- main: 3953fa8b (18/12 17:08)، فحوصات 22/23 خضر
+- آخر نشر ناجح على Pages: كوميت 3953fa8b (18/12 17:22)
+- Deploy Pages 3953fa8b: completed/success (18/12 17:08)
 - Deploy Pages 1ea409b3: completed/success (18/12 15:13)
 - Deploy Pages 6bfbc5c3: completed/cancelled (18/12 15:13)
 - Deploy Pages cb4c325f: completed/success (18/12 15:13)
 - Deploy Pages bdfec078: completed/success (18/12 14:13)
-- version.json على الموقع: version=1.4.2، release=manzil-3b6882f864
+- version.json على الموقع: version=1.4.2، release=manzil-f5ed78ff39
 
 ### ميجريشنز الإنتاج
 قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.
