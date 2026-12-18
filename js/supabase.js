@@ -1957,6 +1957,18 @@ async function signOutEverywhere() {
     }
 }
 
+// قفل الخمول بيمسح جلسة التاب ده بس: التوكن اللي في المتصفح يتبطّل ويتشال، وباقي
+// الأجهزة اللي صاحبها سايبها مفتوحة تفضل زي ما هي.
+async function signOutThisDevice() {
+    if (typeof releasePushForSignOut === 'function') { try { await releasePushForSignOut(); } catch { /* best effort */ } }
+    try {
+        const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
+        return error || null;
+    } catch (error) {
+        return error;
+    }
+}
+
 function showPasswordRecoveryModal() {
     const modal = document.getElementById('passwordRecoveryModal');
     if (!modal) {
@@ -2481,8 +2493,9 @@ function sessionAgeExceeded() {
 
 // قفل الجلسة عند الخمول: سوبابيز على الخطة المجانية مش بتسمح بتحديد مدة خمول على
 // السيرفر (sessions_inactivity_timeout على Pro — اتأكدنا: 402)، فبنقفل من التطبيق
-// بعد 30 دقيقة من غير أي استخدام. القفل بيعمل خروج كامل (scope: 'global') عشان
-// التوكن اللي على الجهاز يتبطّل على السيرفر كمان، مش يتشال من المتصفح بس.
+// بعد 30 دقيقة من غير أي استخدام. القفل بيمسح التوكن من التاب ده بس (scope: 'local')
+// عشان جهاز المدير في المكتب ما يطلّعش باقي أجهزته من الجلسة؛ الخروج اليدوي هو اللي
+// بيفضل 'global' (signOutEverywhere) وبيبطّل جلسات الحساب كلها.
 const IDLE_LIMIT_MS = 30 * 60 * 1000;
 const IDLE_WARN_MS = 5 * 60 * 1000;
 const IDLE_CHECK_MS = 60 * 1000;
@@ -2543,6 +2556,20 @@ function recordIdleActivity(force) {
     try { localStorage.setItem(IDLE_ACTIVITY_KEY, String(now)); } catch { /* storage unavailable */ }
 }
 
+// بنسجّل وقت نشاط قديم بشكل مقصود: لما التاب يرجع ظاهر بعد غياب أطول من المهلة،
+// بنحط البداية على أول نافذة التحذير (المهلة ناقص ٥ دقايق) عشان يظهر التحذير فورًا
+// والقفل يستنى ٥ دقايق رد بدل ما يقفل الجلسة في وش المستخدم أول ما يرجع.
+function setLastIdleActivity(at) {
+    idleLastWrite = at;
+    try { localStorage.setItem(IDLE_ACTIVITY_KEY, String(at)); } catch { /* storage unavailable */ }
+}
+
+// التاب المخفي مش استخدام ولا خمول: المستخدم مش قاعد قصاد الشاشة، فمايصحّش نعدّ
+// الوقت ده خمول ونقفل عليه.
+function idleTabHidden() {
+    return typeof document !== 'undefined' && Boolean(document.visibilityState) && document.visibilityState !== 'visible';
+}
+
 function idleElapsedMs() {
     let last = 0;
     try { last = Number(localStorage.getItem(IDLE_ACTIVITY_KEY) || 0); } catch { last = 0; }
@@ -2568,11 +2595,17 @@ function stopIdleWatch() {
     idleWarned = false;
 }
 
-// التابات في الخلفية بتوقف المؤقتات، فلما المستخدم يرجع للصفحة بنفحص فورًا.
+// التابات في الخلفية بتوقف المؤقتات، فلما المستخدم يرجع للصفحة بنفحص فورًا. لو الغياب
+// طول عن المهلة، بنبدأ بنافذة التحذير (٥ دقايق بزرار «أنا موجود») مش قفل فوري: المستخدم
+// كان بره التاب، مش قاعد بيسيب جلسة مفتوحة.
 function onIdleVisibilityChange() {
     if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
     if (!activeSession) return;
-    void checkIdleSession();
+    if (idleElapsedMs() >= IDLE_LIMIT_MS) {
+        idleWarned = false;
+        setLastIdleActivity(Date.now() - (IDLE_LIMIT_MS - IDLE_WARN_MS));
+    }
+    return checkIdleSession();
 }
 
 function startIdleWatch() {
@@ -2593,7 +2626,7 @@ async function lockIdleSession() {
         clearAuthenticatedState();
         setAuthModal(true, 'جاري قفل الجلسة...');
         lockSignOutPending = true;
-        try { await signOutEverywhere(); } catch { /* best effort */ } finally { lockSignOutPending = false; }
+        try { await signOutThisDevice(); } catch { /* best effort */ } finally { lockSignOutPending = false; }
         try { localStorage.removeItem(IDLE_ACTIVITY_KEY); } catch { /* storage unavailable */ }
         try { localStorage.removeItem(SESSION_AGE_KEY); } catch { /* storage unavailable */ }
         purgeBuildingCaches();
@@ -2606,6 +2639,7 @@ async function lockIdleSession() {
 
 async function checkIdleSession() {
     if (!activeSession) return false;
+    if (idleTabHidden()) return false;
     const elapsed = idleElapsedMs();
     if (elapsed < IDLE_LIMIT_MS) {
         if (elapsed >= IDLE_LIMIT_MS - IDLE_WARN_MS && !idleWarned) {

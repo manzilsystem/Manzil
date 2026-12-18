@@ -41,6 +41,7 @@ function run() {
         function setAuthModal(visible, message) { calls.push({ kind: 'modal', visible, message: message || '' }); }
         function clearAuthenticatedState() { calls.push({ kind: 'clear' }); }
         async function signOutEverywhere() { calls.push({ kind: 'signout' }); return null; }
+        async function signOutThisDevice() { calls.push({ kind: 'signout-local' }); return null; }
 
         ${idleSource}
 
@@ -73,7 +74,7 @@ function run() {
             store[IDLE_ACTIVITY_KEY] = String(Date.now() - 31 * 60 * 1000);
             await checkIdleSession();
             out.clearedState = calls.some(c => c.kind === 'clear');
-            out.signedOut = calls.some(c => c.kind === 'signout');
+            out.signedOut = calls.some(c => c.kind === 'signout' || c.kind === 'signout-local');
             out.lockMessage = (calls.filter(c => c.kind === 'modal').pop() || {}).message || '';
             out.activityKeyRemoved = !(IDLE_ACTIVITY_KEY in store);
             out.sessionAgeKeyRemoved = !(SESSION_AGE_KEY in store);
@@ -83,6 +84,31 @@ function run() {
                 && !('manzil.backup-console.v1.b1' in store)
                 && !('manzil-assistant-context' in store);
             out.devicePrefsKept = store['manzil.theme'] === 'dark' && store['manzil_printPaper'] === 'a4';
+
+            // (أ) مسار القفل لازم يمسح جلسة التاب ده بس، مش كل أجهزة الحساب.
+            store[IDLE_ACTIVITY_KEY] = String(Date.now() - 31 * 60 * 1000);
+            calls.length = 0;
+            await checkIdleSession();
+            out.lockUsedLocalScope = calls.some(c => c.kind === 'signout-local');
+            out.lockUsedGlobalScope = calls.some(c => c.kind === 'signout');
+
+            // (ب) تاب مخفي: مفيش خمول ومفيش قفل، حتى لو الوقت عدّى المهلة.
+            document.visibilityState = 'hidden';
+            store[IDLE_ACTIVITY_KEY] = String(Date.now() - 31 * 60 * 1000);
+            calls.length = 0;
+            out.hiddenCheckResult = await checkIdleSession();
+            out.hiddenCleared = calls.some(c => c.kind === 'clear');
+            out.hiddenSignedOut = calls.some(c => c.kind === 'signout-local' || c.kind === 'signout');
+            document.visibilityState = 'visible';
+
+            // (ج) رجوع للتاب بعد غياب أطول من المهلة: تحذير ٥ دقايق بزرار، مش قفل فوري.
+            store[IDLE_ACTIVITY_KEY] = String(Date.now() - 31 * 60 * 1000);
+            calls.length = 0;
+            await onIdleVisibilityChange();
+            out.returnWarnCount = calls.filter(c => c.kind === 'toast').length;
+            out.returnWarnHasAction = calls.some(c => c.kind === 'toast' && c.hasAction);
+            out.returnLocked = calls.some(c => c.kind === 'clear');
+            out.returnElapsedMinutes = Math.round(idleElapsedMs() / 60000);
 
             startIdleWatch();
             out.registeredPointer = events.filter(e => e === 'add:pointerdown').length;
@@ -110,10 +136,30 @@ test('الجلسة بتتقفل بعد ٣٠ دقيقة خمول', () => {
     assert.equal(result.expired31, true);
     assert.equal(result.elapsedMinutes, 31);
     assert.equal(result.clearedState, true);
-    assert.equal(result.signedOut, true, 'القفل لازم يعمل خروج كامل على السيرفر');
+    assert.equal(result.signedOut, true, 'القفل لازم يعمل خروج على السيرفر');
     assert.match(result.lockMessage, /٣٠ دقيقة/);
     assert.equal(result.activityKeyRemoved, true);
     assert.equal(result.sessionAgeKeyRemoved, true);
+});
+
+test('قفل الخمول بيمسح جلسة التاب ده بس، والخروج اليدوي هو اللي بيفضل global', () => {
+    assert.equal(result.lockUsedLocalScope, true, 'قفل الخمول لازم يستخدم signOutThisDevice (scope: local)');
+    assert.equal(result.lockUsedGlobalScope, false, 'قفل الخمول مايصحّش يطلّع باقي أجهزة الحساب');
+    assert.match(supabase, /async function signOutEverywhere\(\)[\s\S]{0,200}scope: 'global'/,
+        'الخروج اليدوي بيفضل global');
+});
+
+test('التاب المخفي مايتحسبش خمول ومايتقفلش', () => {
+    assert.equal(result.hiddenCheckResult, false, 'الفحص والتاب مخفي مايقفلش الجلسة');
+    assert.equal(result.hiddenCleared, false);
+    assert.equal(result.hiddenSignedOut, false);
+});
+
+test('الرجوع للتاب بعد غياب أطول من المهلة بيبدأ بتحذير ٥ دقايق مش قفل فوري', () => {
+    assert.equal(result.returnLocked, false, 'مايتقفلش فورًا أول ما المستخدم يرجع');
+    assert.equal(result.returnWarnCount, 1, 'تحذير واحد');
+    assert.equal(result.returnWarnHasAction, true, 'التحذير لازم يكون فيه زرار «أنا موجود»');
+    assert.equal(result.returnElapsedMinutes, 25, 'نافذة التحذير ٥ دقايق تبدأ من لحظة الرجوع');
 });
 
 test('قفل الجلسة بيمسح كاش بيانات العمارة ويسيب تفضيلات الجهاز', () => {
