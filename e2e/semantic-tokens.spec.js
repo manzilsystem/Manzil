@@ -238,3 +238,80 @@ test('the light theme no longer carries per-selector colour overrides', async ({
     });
     expect(overrides, `the light theme must remap --state-* instead of overriding these selectors:\n${overrides.join('\n')}`).toEqual([]);
 });
+
+// لوحات الألوان الكانونية: كل لون بيتعرّف مرة واحدة في طبقة توكنز، وأي سطح بيستهلكه
+// لازم ياخده من التوكن مش من اللون المباشر. الجدول ده بديل الحراس النصية اللي كانت بتعدّ
+// HEX في الملف؛ القياس هنا على الـCSSOM اللي المتصفح بناه.
+const PALETTES = [
+    {
+        name: 'the settings emerald accent',
+        tokens: { 'settings-emerald': '#2ea879' },
+        literals: [{ value: '#2ea879', times: 1 }],
+        banned: [/rgba\(46,\s*168,\s*121/i],
+        consumers: [
+            ['#settingsModal .settings-card[data-tone="emerald"]', 'settings-emerald'],
+            ['#settingsModal .settings-owner-stats .is-linked b', 'settings-emerald'],
+            ['#settingsModal .settings-status', 'settings-emerald']
+        ]
+    },
+    {
+        name: 'the settings accent family',
+        tokens: {
+            'settings-accent': '#159e9a',
+            'settings-accent-bright': '#55c9bd',
+            'settings-gold': '#c9973d',
+            'settings-ink': '#071f27',
+            'settings-ink-2': '#0b2633',
+            'settings-ink-3': '#123b50'
+        },
+        literals: [{ value: '#159e9a', times: 1 }, { value: '#55c9bd', times: 1 }, { value: '#c9973d', times: 1 }, { value: '#0b2633', times: 1 }, { value: '#123b50', times: 1 }],
+        banned: [/rgba\(21,\s*158,\s*154/i, /rgba\(85,\s*201,\s*189/i, /rgba\(201,\s*151,\s*61/i],
+        consumers: [
+            ['#settingsModal .settings-card[data-tone="teal"]', 'settings-accent'],
+            ['#settingsModal .settings-card[data-tone="gold"]', 'settings-gold'],
+            ['#settingsModal .settings-brand-preview-dark', 'settings-ink-2'],
+            ['#settingsModal .settings-brand-preview-dark', 'settings-ink-3'],
+            ['#settingsModal .settings-phone-card', 'settings-ink'],
+            ['#settingsModal .settings-phone-card .settings-preview-icon', 'settings-accent-bright']
+        ]
+    }
+];
+
+for (const palette of PALETTES) {
+    test(`${palette.name} resolves from one canonical token`, async ({ page }) => {
+        await loadShell(page, { loadReports: false });
+        const measured = await page.evaluate(names => {
+            const tokens = {};
+            const texts = [];
+            const rules = [];
+            for (const sheet of document.styleSheets) {
+                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                let list; try { list = sheet.cssRules; } catch (e) { continue; }
+                const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } texts.push(rule.cssText); if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText });
+                    for (const name of names) { const value = rule.style.getPropertyValue(`--${name}`).trim(); if (value) (tokens[name] = tokens[name] || []).push(value); } } };
+                walk(list);
+            }
+            return { tokens, text: texts.join('\n'), rules };
+        }, Object.keys(palette.tokens));
+
+        const problems = [];
+        for (const [name, expected] of Object.entries(palette.tokens)) {
+            const declared = measured.tokens[name] || [];
+            if (declared.length !== 1) problems.push(`--${name}: parsed ${declared.length} times (must be exactly 1)`);
+            else if (declared[0] !== expected) problems.push(`--${name}: "${declared[0]}" instead of "${expected}"`);
+        }
+        for (const literal of palette.literals) {
+            const found = (measured.text.match(new RegExp(literal.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')) || []).length;
+            if (found !== literal.times) problems.push(`${literal.value} appears ${found} times, must be ${literal.times}`);
+        }
+        for (const banned of palette.banned) {
+            if (banned.test(measured.text)) problems.push(`${banned} must resolve from the token via color-mix`);
+        }
+        for (const [selector, token] of palette.consumers) {
+            const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
+            if (!matched.length) problems.push(`${selector}: no rule`);
+            else if (!matched.some(rule => rule.text.includes(`var(--${token})`))) problems.push(`${selector}: no rule takes var(--${token})`);
+        }
+        expect(problems, problems.join('\n')).toEqual([]);
+    });
+}
