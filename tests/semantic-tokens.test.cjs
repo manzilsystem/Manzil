@@ -63,52 +63,6 @@ test('remaining semantic literals are routed to the canonical state tokens', () 
     );
 });
 
-test('the light settings surface palette resolves from its canonical tokens', () => {
-    const css = read('css/style.css');
-
-    // The light theme's settings workspace (shell, sidebar, cards, dividers,
-    // active nav ink and the card shadow) shares one surface palette. It lives
-    // once in a scoped [data-theme="light"] #settingsModal token layer, and the
-    // polish rules below must reference the tokens instead of the raw literals.
-    const tokens = {
-        '--settings-light-shell': '#f7fbfa',
-        '--settings-light-sidebar': '#f3f9f8',
-        '--settings-light-surface': '#ffffff',
-        '--settings-light-line': '#dfe9e8',
-        '--settings-light-ink': '#0e3a44',
-        '--settings-light-shadow': 'rgba(15, 55, 65, .05)'
-    };
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const marker = '/* ---------- Light theme polish ---------- */';
-    const endMarker = '/* ---------- Responsive ---------- */';
-    const start = css.indexOf(marker);
-    const end = css.indexOf(endMarker);
-    assert.ok(start !== -1 && end > start, 'expected the light theme polish section');
-    const region = css.slice(start + marker.length, end);
-
-    const tokenRule = blocks(region, '\\[data-theme="light"\\] #settingsModal')[0];
-    assert.ok(tokenRule, 'expected a [data-theme="light"] #settingsModal token layer');
-    for (const [name, value] of Object.entries(tokens)) {
-        assert.match(
-            tokenRule[1],
-            new RegExp(`${name}:\\s*${escape(value)}\\s*;`),
-            `the token layer must declare ${name}: ${value}`
-        );
-    }
-
-    // Strip the token layer so the remaining rules must be literal-free.
-    const consumers = region.replace(tokenRule[0], '');
-    assert.equal((consumers.match(/#[0-9a-f]{3,8}\b/gi) || []).length, 0,
-        'the light settings polish rules must not keep raw hex colors');
-    assert.equal((consumers.match(/rgba?\(/g) || []).length, 0,
-        'the light settings polish rules must not keep raw rgb/rgba colors');
-    for (const name of Object.keys(tokens)) {
-        assert.ok(consumers.includes(`var(${name})`),
-            `the light settings polish rules must consume var(${name})`);
-    }
-});
-
 test('the branded sign-in palette resolves from its canonical tokens', () => {
     const login = read('css/login.css');
 
@@ -162,74 +116,6 @@ test('the settings validation inks resolve from their canonical tokens', () => {
         !/#d97706|#dc2626/.test(consumers),
         'the settings rules must not keep a raw #d97706 / #dc2626 status literal'
     );
-});
-
-test('the header brand mark frame resolves from canonical tokens', () => {
-    // Part 62: the base .header-brand-mark frame kept raw rgba(15, 23, 42, .12),
-    // #f8fbfd and rgba(2, 20, 35, .12) literals for its hairline, surface and drop
-    // shadow. The mark is transparent now, so neither the literals nor the frame
-    // tokens they fed survive.
-    const css = read('css/style.css');
-    const rootBlock = blocks(css, ':root')[0][1];
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const mark = blocks(css, '\\.header-brand-mark')[0];
-    assert.ok(mark, 'expected a rule for the header brand mark');
-    // The transparent logo sits on any surface: the mark has no frame, fill or shadow of its own.
-    assert.ok(/background:\s*transparent/.test(mark[1]), 'the header brand mark must have a transparent background');
-    assert.ok(/border:\s*0/.test(mark[1]) && /box-shadow:\s*none/.test(mark[1]), 'the header brand mark must have no border or shadow');
-    assert.ok(!/#f8fbfd|rgba\(15,\s*23,\s*42|rgba\(2,\s*20,\s*35/.test(mark[1]),
-        'the header brand mark must not keep a raw frame color literal');
-
-    // The frame literals and the tokens they fed are gone for good.
-    for (const literal of ['rgba(15, 23, 42, .12)', '#f8fbfd', 'rgba(2, 20, 35, .12)']) {
-        const found = css.match(new RegExp(escape(literal), 'g')) || [];
-        assert.equal(found.length, 0, `${literal} must not appear anywhere; the mark paints transparent`);
-    }
-});
-
-test('the remaining accent-surface inks and report/owner literals resolve from canonical tokens', () => {
-    // Part 63: the last raw colors outside the excluded settings/login scopes —
-    // the settings/notice header and save-button ink (#fff, sand override #211b16),
-    // and the reports navigation hover surface now resolve from canonical tokens
-    // declared once in :root.
-    const css = read('css/style.css');
-    const rootBlock = blocks(css, ':root')[0][1];
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const tokens = {
-        '--accent-surface-ink': '#fff'
-    };
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: ${value};`;
-        assert.match(rootBlock, new RegExp(escape(declaration)), `:root must declare ${declaration}`);
-        assert.equal(css.split(declaration).length - 1, 1, `${declaration} must be declared exactly once`);
-    }
-
-    const header = css.match(/\n\.settings-modal-header \{([^}]*)\}/);
-    assert.ok(header, 'expected a rule for the settings modal header');
-    assert.ok(/color:\s*var\(--accent-surface-ink\)/.test(header[1]),
-        'the settings modal header must paint its ink via var(--accent-surface-ink)');
-    assert.ok(!/#fff\b/.test(header[1]), 'the settings modal header must not keep a raw #fff ink');
-
-    const save = css.match(/\n\.settings-save-button \{([^}]*)\}/);
-    assert.ok(save, 'expected a rule for the settings save button');
-    assert.ok(/color:\s*var\(--accent-surface-ink\)/.test(save[1]),
-        'the settings save button must paint its ink via var(--accent-surface-ink)');
-    assert.ok(!/#fff\b/.test(save[1]), 'the settings save button must not keep a raw #fff ink');
-
-    // The sand palette is retired, so its ink override and token are gone too.
-    assert.doesNotMatch(css, /\[data-theme="sand"\]/, 'the retired sand palette must not keep selectors');
-    assert.doesNotMatch(css, /--accent-surface-ink-sand\s*:/, 'the sand-only ink token must be retired with its palette');
-
-    const nav = css.match(/\n\.report-index-item:hover \{([^}]*)\}/);
-    assert.ok(nav, 'expected a rule for the reports index hover');
-    assert.ok(/var\(--text-main\)/.test(nav[1]),
-        'the reports index hover must paint its label via var(--text-main)');
-    assert.ok(/var\(--bg-input\)/.test(nav[1]),
-        'the reports index hover must mix its surface via var(--bg-input)');
-    assert.ok(!/rgba\(2, 8, 23/.test(nav[1]),
-        'the reports index hover must not keep a raw rgba(2, 8, 23, …) tint');
 });
 
 test('the generated receipt document palette resolves from canonical tokens', () => {
@@ -516,14 +402,3 @@ test('the report PDF builders route structural literals to REPORT_PDF_PALETTE', 
     }
 });
 
-test('the pin-lock shell has one canonical component rule without stale raw colors', () => {
-    const login = read('css/login.css');
-    const shells = [...login.matchAll(/\n#pinLockModal \.auth-shell \{([^}]*)\}/g)];
-    assert.equal(shells.length, 1, 'the sign-in shell must be declared once; duplicate rules drift from the canonical one');
-    assert.match(shells[0][1], /min-height: 100dvh/, 'the shell fills the viewport');
-    assert.match(shells[0][1], /overflow: hidden/, 'the shell keeps its scroll containment');
-    assert.match(shells[0][1], /background-image: url\('\.\.\/icons\/auth-bg-dark\.webp'\)/,
-        'the shell paints the brand photo from the shipped asset');
-    assert.doesNotMatch(login, /!important/, 'the sign-in stylesheet must not need !important');
-    assert.equal((login.match(/#111827/g) || []).length, 0, 'the sign-in keeps no stale app ink');
-});

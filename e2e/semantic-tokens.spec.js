@@ -548,7 +548,7 @@ const PALETTES = [
         ],
         consumerLiterals: [
             ['.manager-notifications-badge', /#e11d48/],
-            ['.manager-notifications-badge', /color:\s*#fff\b/i]
+            ['.manager-notifications-badge', /color:\s*rgb\(255,\s*255,\s*255\)/]
         ]
     },
     {
@@ -627,12 +627,12 @@ const PALETTES = [
             ['#settingsModal .settings-live-stats b', /color:\s*var\(--settings-ink-white\)/]
         ],
         consumerLiterals: [
-            ['#settingsModal .settings-brand-copy strong', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-topbar-title h3', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-hero-copy h4', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-hero-stats b', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-live-name', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-live-stats b', /color:\s*#(?:fff|ffffff)\b/i]
+            ['#settingsModal .settings-brand-copy strong', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-topbar-title h3', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-hero-copy h4', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-hero-stats b', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-live-name', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-live-stats b', /color:\s*rgb\(255,\s*255,\s*255\)/]
         ]
     },
     {
@@ -645,7 +645,7 @@ const PALETTES = [
             ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*var\(--settings-payment-toggle-thumb-surface\)/]
         ],
         consumerLiterals: [
-            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*#fff\b/]
+            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*rgb\(255,\s*255,\s*255\)/]
         ]
     },
     {
@@ -708,7 +708,7 @@ const PALETTES = [
             ['.report-action-primary:hover:not(:disabled)', /border-color:\s*var\(--report-primary-solid-hover\)/]
         ],
         consumerLiterals: [
-            ['.report-action-primary', /#059669|color:\s*#fff\b|rgba\(5,\s*150,\s*105/],
+            ['.report-action-primary', /rgb\(5,\s*150,\s*105\)|color:\s*rgb\(255,\s*255,\s*255\)/],
             ['.report-action-primary:hover:not(:disabled)', /#10b981/]
         ]
     },
@@ -729,29 +729,107 @@ const PALETTES = [
             ['.assistant-send-button', /color-mix\(in srgb, var\(--accent-color\) 60%, var\(--assistant-border-shade\)\)/]
         ],
         consumerLiterals: [
-            ['.assistant-msg.is-user .assistant-bubble', /color:\s*#fff\b/i],
-            ['.assistant-send-button', /color:\s*#fff\b/i]
+            ['.assistant-msg.is-user .assistant-bubble', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['.assistant-send-button', /color:\s*rgb\(255,\s*255,\s*255\)/]
         ]
+    },
+    {
+        name: 'the header brand mark frame',
+        tokens: {},
+        literals: [
+            { value: 'rgba(15, 23, 42, .12)', times: 0 },
+            { value: '#f8fbfd', times: 0 },
+            { value: 'rgba(2, 20, 35, .12)', times: 0 }
+        ],
+        banned: [],
+        consumers: [],
+        consumerPatterns: [
+            // المتصفح بيسلسل background:transparent كـnone وborder:0 كـ0px،
+            // فالفحص على التسلسل اللي بيتحسب فعلًا مش على نص الملف.
+            ['.header-brand-mark', /background:\s*none/],
+            ['.header-brand-mark', /border:\s*0px/],
+            ['.header-brand-mark', /box-shadow:\s*none/]
+        ],
+        consumerLiterals: [
+            ['.header-brand-mark', /rgb\(248,\s*251,\s*253\)|rgba\(15,\s*23,\s*42|rgba\(2,\s*20,\s*35/]
+        ]
+    },
+    {
+        name: 'the remaining accent-surface inks',
+        tokens: { 'accent-surface-ink': '#fff' },
+        literals: [],
+        banned: [],
+        absentSelectors: ['[data-theme="sand"]'],
+        absentTokens: ['accent-surface-ink-sand'],
+        consumers: [],
+        consumerPatterns: [
+            ['.settings-modal-header', /color:\s*var\(--accent-surface-ink\)/],
+            ['.settings-save-button', /color:\s*var\(--accent-surface-ink\)/],
+            ['.report-index-item:hover', /var\(--text-main\)/],
+            ['.report-index-item:hover', /var\(--bg-input\)/]
+        ],
+        consumerLiterals: [
+            ['.settings-modal-header', /rgb\(255,\s*255,\s*255\)/],
+            ['.settings-save-button', /rgb\(255,\s*255,\s*255\)/],
+            ['.report-index-item:hover', /rgba\(2,\s*8,\s*23/]
+        ]
+    },
+    {
+        name: 'the pin-lock shell',
+        sheet: 'login.css',
+        tokens: {},
+        literals: [{ value: '#111827', times: 0 }],
+        banned: [/!important/],
+        singleRules: ['#pinLockModal .auth-shell'],
+        consumers: [],
+        consumerPatterns: [
+            ['#pinLockModal .auth-shell', /min-height:\s*100dvh/],
+            ['#pinLockModal .auth-shell', /overflow:\s*hidden/],
+            ['#pinLockModal .auth-shell', /background-image:\s*url\(["']?\.\.\/icons\/auth-bg-dark\.webp["']?\)/]
+        ]
+    },
+    {
+        name: 'the light settings surface palette',
+        tokens: {
+            'settings-light-shell': '#f7fbfa',
+            'settings-light-sidebar': '#f3f9f8',
+            'settings-light-surface': '#ffffff',
+            'settings-light-line': '#dfe9e8',
+            'settings-light-ink': '#0e3a44',
+            'settings-light-shadow': 'rgba(15, 55, 65, .05)'
+        },
+        literals: [],
+        banned: [],
+        rawRegion: {
+            start: '/* ---------- Light theme polish ---------- */',
+            end: '/* ---------- Responsive ---------- */',
+            ban: [/#[0-9a-f]{3,8}\b/i, /rgba?\(/],
+            require: [
+                'settings-light-shell', 'settings-light-sidebar', 'settings-light-surface',
+                'settings-light-line', 'settings-light-ink', 'settings-light-shadow'
+            ]
+        },
+        consumers: []
     },
 ];
 
 for (const palette of PALETTES) {
     test(`${palette.name} resolves from one canonical token`, async ({ page }) => {
         await loadShell(page, { loadReports: false });
-        const measured = await page.evaluate(names => {
+        const measured = await page.evaluate(async ({ names, sheetName }) => {
             const tokens = {};
             const texts = [];
             const rules = [];
             for (const sheet of document.styleSheets) {
-                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                if (!(sheet.href || '').includes(`/css/${sheetName}`)) continue;
                 let list; try { list = sheet.cssRules; } catch (e) { continue; }
-                const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } texts.push(rule.cssText); if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText });
+                const walk = (items, nested) => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules, true); continue; } texts.push(rule.cssText); if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText, nested: Boolean(nested) });
                     for (const name of names) { const value = rule.style.getPropertyValue(`--${name}`).trim(); if (value) (tokens[name] = tokens[name] || []).push(value); } } };
-                walk(list);
+                walk(list, false);
             }
             const printRules = [];
             for (const sheet of document.styleSheets) {
-                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                if (!(sheet.href || '').includes(`/css/${sheetName}`)) continue;
                 let list; try { list = sheet.cssRules; } catch (e) { continue; }
                 for (const rule of list) {
                     if (!rule.media || !rule.cssRules) continue;
@@ -760,8 +838,13 @@ for (const palette of PALETTES) {
                 }
             }
             const bareTexts = texts.map(text => text.replace(/--[\w-]+\s*:[^;]*;?/g, ''));
-            return { tokens, text: texts.join('\n'), bareText: bareTexts.join('\n'), rules, printText: printRules.join('\n') };
-        }, Object.keys(palette.tokens));
+            // الـCSSOM بيطبّع الألوان (#fff -> rgb(255, 255, 255))، فعدّ اللون المباشر
+            // لازم يتقرأ من نص الورقة نفسها اللي الصفحة حمّلتها، زي ما الحارس النصي كان بيعمل.
+            let rawText = '';
+            try { rawText = await (await fetch(`/css/${sheetName}`)).text(); } catch (e) { rawText = ''; }
+            const source = rawText || texts.join('\n');
+            return { tokens, text: texts.join('\n'), bareText: bareTexts.join('\n'), rawText: source, rules, printText: printRules.join('\n') };
+        }, { names: Object.keys(palette.tokens), sheetName: palette.sheet || 'style.css' });
 
         const problems = [];
         for (const [name, expected] of Object.entries(palette.tokens)) {
@@ -770,11 +853,11 @@ for (const palette of PALETTES) {
             else if (declared[0] !== expected) problems.push(`--${name}: "${declared[0]}" instead of "${expected}"`);
         }
         for (const literal of palette.literals) {
-            const found = (measured.text.match(new RegExp(literal.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')) || []).length;
+            const found = (measured.rawText.match(new RegExp(literal.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')) || []).length;
             if (found !== literal.times) problems.push(`${literal.value} appears ${found} times, must be ${literal.times}`);
         }
         for (const banned of palette.banned) {
-            if (banned.test(measured.text)) problems.push(`${banned} must resolve from the token via color-mix`);
+            if (banned.test(measured.text)) problems.push(`${banned} must not appear in the sheet`);
         }
         for (const [token, minimum] of Object.entries(palette.minUses || {})) {
             const uses = (measured.text.match(new RegExp(`var\\(--${token}\\)`, 'g')) || []).length;
@@ -785,7 +868,26 @@ for (const palette of PALETTES) {
             if (measured.printText.includes(literal)) problems.push(`the print block must not keep the raw ${literal} literal`);
         }
         for (const pattern of palette.rawLiterals || []) {
-            if (pattern.test(measured.bareText)) problems.push(`${pattern} must not appear outside its token definition`);
+            const bareSource = measured.rawText.replace(/--[\w-]+\s*:[^;]*;?/g, '');
+            if (pattern.test(bareSource)) problems.push(`${pattern} must not appear outside its token definition`);
+        }
+        if (palette.rawRegion) {
+            const { start: from, end: to, ban = [], require: required = [] } = palette.rawRegion;
+            const fromAt = measured.rawText.indexOf(from);
+            const toAt = measured.rawText.indexOf(to);
+            if (fromAt === -1 || toAt <= fromAt) problems.push(`the "${from}" section must exist`);
+            else {
+                // شيل تعريفات الخصائص المخصصة الأول، زي ما الحارس النصي كان بيعمل،
+                // عشان اللون مسموح يفضل جوّه تعريف التوكن بس.
+                const region = measured.rawText.slice(fromAt + from.length, toAt).replace(/--[\w-]+\s*:[^;]*;?/g, '');
+                for (const pattern of ban) if (pattern.test(region)) problems.push(`${pattern} must not appear in the "${from}" section`);
+                for (const name of required) if (!region.includes(`var(--${name})`)) problems.push(`the "${from}" section must consume var(--${name})`);
+            }
+        }
+        for (const selector of palette.singleRules || []) {
+            // الحارس النصي كان بيعدّ التصريح على مستوى الملف، فقواعد جوه @media مش بتتحسب.
+            const count = measured.rules.filter(rule => !rule.nested && rule.selector.split(',').map(part => part.trim()).includes(selector)).length;
+            if (count !== 1) problems.push(`${selector}: declared ${count} times (must be exactly 1)`);
         }
         for (const [selector, pattern] of palette.consumerPatterns || []) {
             const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
