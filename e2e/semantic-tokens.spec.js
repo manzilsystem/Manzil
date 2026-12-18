@@ -611,6 +611,83 @@ const PALETTES = [
             ['#settingsModal .theme-preview i', /var\(--preview-muted,\s*var\(--preview-muted-dark\)\)/]
         ]
     },
+    {
+        name: 'the settings white ink',
+        tokens: { 'settings-ink-white': '#fff' },
+        literals: [],
+        banned: [],
+        minUses: { 'settings-ink-white': 6 },
+        consumers: [],
+        consumerPatterns: [
+            ['#settingsModal .settings-brand-copy strong', /color:\s*var\(--settings-ink-white\)/],
+            ['#settingsModal .settings-topbar-title h3', /color:\s*var\(--settings-ink-white\)/],
+            ['#settingsModal .settings-hero-copy h4', /color:\s*var\(--settings-ink-white\)/],
+            ['#settingsModal .settings-hero-stats b', /color:\s*var\(--settings-ink-white\)/],
+            ['#settingsModal .settings-live-name', /color:\s*var\(--settings-ink-white\)/],
+            ['#settingsModal .settings-live-stats b', /color:\s*var\(--settings-ink-white\)/]
+        ],
+        consumerLiterals: [
+            ['#settingsModal .settings-brand-copy strong', /color:\s*#(?:fff|ffffff)\b/i],
+            ['#settingsModal .settings-topbar-title h3', /color:\s*#(?:fff|ffffff)\b/i],
+            ['#settingsModal .settings-hero-copy h4', /color:\s*#(?:fff|ffffff)\b/i],
+            ['#settingsModal .settings-hero-stats b', /color:\s*#(?:fff|ffffff)\b/i],
+            ['#settingsModal .settings-live-name', /color:\s*#(?:fff|ffffff)\b/i],
+            ['#settingsModal .settings-live-stats b', /color:\s*#(?:fff|ffffff)\b/i]
+        ]
+    },
+    {
+        name: 'the settings payment-toggle thumb surface',
+        tokens: { 'settings-payment-toggle-thumb-surface': '#fff' },
+        literals: [],
+        banned: [],
+        consumers: [],
+        consumerPatterns: [
+            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*var\(--settings-payment-toggle-thumb-surface\)/]
+        ],
+        consumerLiterals: [
+            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*#fff\b/]
+        ]
+    },
+    {
+        name: 'the settings shadow tint',
+        tokens: { 'settings-shadow-black-28': 'rgba(0, 0, 0, .28)' },
+        literals: [{ value: 'rgba(0, 0, 0, .28)', times: 1 }],
+        banned: [],
+        consumers: [],
+        consumerPatterns: [
+            ['#settingsModal .settings-brand-mark', /box-shadow:\s*0 6px 18px\s+var\(--settings-shadow-black-28\)/],
+            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /box-shadow:\s*0 2px 6px\s+var\(--settings-shadow-black-28\)/]
+        ],
+        consumerLiterals: [
+            ['#settingsModal .settings-brand-mark', /rgba\(0,\s*0,\s*0,\s*\.28\)/],
+            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /rgba\(0,\s*0,\s*0,\s*\.28\)/]
+        ]
+    },
+    {
+        name: 'the indigo accent palette',
+        tokens: {
+            'indigo-bright': 'var(--c-primary-ink)',
+            'indigo-soft': 'var(--c-primary-soft)',
+            'indigo-line': 'var(--c-primary-line)',
+            'indigo-tint-22': 'color-mix(in srgb, var(--c-primary) 22%, transparent)',
+            'indigo-tint-32': 'color-mix(in srgb, var(--c-primary) 32%, transparent)',
+            'indigo-link': 'var(--c-primary-ink)'
+        },
+        literals: [],
+        banned: [],
+        consumers: [
+            ['.report-tone-indigo', 'indigo-bright'],
+            ['.report-tone-indigo', 'indigo-soft'],
+            ['.report-tone-indigo', 'indigo-line'],
+            ['.guide-step-number', 'indigo-link'],
+            ['.guide-step-number', 'indigo-tint-22'],
+            ['#appCopyright a', 'indigo-link']
+        ],
+        consumerLiterals: [
+            ['.report-tone-indigo', /#[0-9a-fA-F]{6}/],
+            ['.guide-step-number', /#[0-9a-fA-F]{6}/]
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
