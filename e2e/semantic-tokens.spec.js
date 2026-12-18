@@ -405,6 +405,89 @@ const PALETTES = [
             ['#settingsModal .settings-phone .settings-preview-body', 'settings-message-bubble-end']
         ]
     },
+    {
+        name: 'the settings veil scale',
+        tokens: {
+            'settings-veil-4': 'rgba(255, 255, 255, .04)',
+            'settings-veil-5': 'rgba(255, 255, 255, .05)',
+            'settings-veil-6': 'rgba(255, 255, 255, .06)',
+            'settings-veil-8': 'rgba(255, 255, 255, .08)',
+            'settings-veil-9': 'rgba(255, 255, 255, .09)',
+            'settings-veil-10': 'rgba(255, 255, 255, .1)',
+            'settings-veil-12': 'rgba(255, 255, 255, .12)',
+            'settings-veil-14': 'rgba(255, 255, 255, .14)',
+            'settings-veil-16': 'rgba(255, 255, 255, .16)',
+            'settings-veil-18': 'rgba(255, 255, 255, .18)',
+            'settings-veil-32': 'rgba(255, 255, 255, .32)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-veil-4': 1, 'settings-veil-5': 1, 'settings-veil-6': 1, 'settings-veil-8': 1,
+            'settings-veil-9': 1, 'settings-veil-10': 1, 'settings-veil-12': 1, 'settings-veil-14': 1,
+            'settings-veil-16': 1, 'settings-veil-18': 1, 'settings-veil-32': 1
+        },
+        rawLiterals: [/rgba\(255,\s*255,\s*255,/],
+        consumers: []
+    },
+    {
+        name: 'the settings muted-ink scale',
+        tokens: {
+            'settings-muted-ink-58': 'rgba(220, 240, 237, .58)',
+            'settings-muted-ink-60': 'rgba(220, 240, 237, .6)',
+            'settings-muted-ink-62': 'rgba(220, 240, 237, .62)',
+            'settings-muted-ink-72': 'rgba(220, 240, 237, .72)',
+            'settings-muted-ink-bright-66': 'rgba(226, 244, 242, .66)',
+            'settings-muted-ink-bright-68': 'rgba(233, 247, 246, .68)',
+            'settings-muted-ink-bright-70': 'rgba(226, 246, 243, .7)',
+            'settings-muted-ink-bright-72': 'rgba(226, 246, 243, .72)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-muted-ink-58': 1, 'settings-muted-ink-60': 1, 'settings-muted-ink-62': 1,
+            'settings-muted-ink-72': 1, 'settings-muted-ink-bright-66': 1, 'settings-muted-ink-bright-68': 1,
+            'settings-muted-ink-bright-70': 1, 'settings-muted-ink-bright-72': 1
+        },
+        rawLiterals: [/rgba\((220,\s*240,\s*237|226,\s*246,\s*243|226,\s*244,\s*242|233,\s*247,\s*246),/],
+        consumers: []
+    },
+    {
+        name: 'the settings bright-gold scale',
+        tokens: {
+            'settings-gold-bright': '#f0cc7e',
+            'settings-gold-veil-10': 'rgba(240, 204, 126, .1)',
+            'settings-gold-veil-14': 'rgba(240, 204, 126, .14)',
+            'settings-gold-veil-28': 'rgba(240, 204, 126, .28)',
+            'settings-gold-veil-35': 'rgba(240, 204, 126, .35)',
+            'settings-gold-veil-40': 'rgba(240, 204, 126, .4)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-gold-bright': 1, 'settings-gold-veil-10': 1, 'settings-gold-veil-14': 1,
+            'settings-gold-veil-28': 1, 'settings-gold-veil-35': 1, 'settings-gold-veil-40': 1
+        },
+        rawLiterals: [/#f0cc7e|rgba\(240,\s*204,\s*126,/],
+        consumers: []
+    },
+    {
+        name: 'the settings danger-veil scale',
+        tokens: {
+            'settings-danger-veil-8': 'rgba(244, 63, 94, .08)',
+            'settings-danger-veil-10': 'rgba(244, 63, 94, .1)',
+            'settings-danger-veil-30': 'rgba(244, 63, 94, .3)',
+            'settings-danger-veil-50': 'rgba(244, 63, 94, .5)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-danger-veil-8': 1, 'settings-danger-veil-10': 1,
+            'settings-danger-veil-30': 1, 'settings-danger-veil-50': 1
+        },
+        rawLiterals: [/rgba\(244,\s*63,\s*94,/],
+        consumers: []
+    },
 ];
 
 for (const palette of PALETTES) {
@@ -431,7 +514,8 @@ for (const palette of PALETTES) {
                     for (const inner of rule.cssRules) printRules.push(inner.cssText);
                 }
             }
-            return { tokens, text: texts.join('\n'), rules, printText: printRules.join('\n') };
+            const bareTexts = texts.map(text => text.replace(/--[\w-]+\s*:[^;]*;?/g, ''));
+            return { tokens, text: texts.join('\n'), bareText: bareTexts.join('\n'), rules, printText: printRules.join('\n') };
         }, Object.keys(palette.tokens));
 
         const problems = [];
@@ -454,6 +538,9 @@ for (const palette of PALETTES) {
         for (const [token, literal] of palette.printConsumers || []) {
             if (!measured.printText.includes(`var(--${token})`)) problems.push(`the print block must consume var(--${token})`);
             if (measured.printText.includes(literal)) problems.push(`the print block must not keep the raw ${literal} literal`);
+        }
+        for (const pattern of palette.rawLiterals || []) {
+            if (pattern.test(measured.bareText)) problems.push(`${pattern} must not appear outside its token definition`);
         }
         for (const selector of palette.absentSelectors || []) {
             if (measured.rules.some(rule => rule.selector.split(',').map(part => part.trim()).includes(selector))) {
