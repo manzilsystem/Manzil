@@ -337,7 +337,74 @@ const PALETTES = [
             ['#settingsModal .settings-phone-card', 'settings-ink'],
             ['#settingsModal .settings-phone-card .settings-preview-icon', 'settings-accent-bright']
         ]
-    }
+    },
+    {
+        name: 'the settings brand-preview palette',
+        tokens: {
+            'settings-brand-preview-light-surface': '#f2f7f6',
+            'settings-brand-preview-dark-ink': '#e7f3f1',
+            'settings-brand-preview-light-ink': '#173b48'
+        },
+        literals: [
+            { value: '#f2f7f6', times: 1 }, { value: '#e7f3f1', times: 1 }, { value: '#173b48', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-brand-preview-light', 'settings-brand-preview-light-surface'],
+            ['#settingsModal .settings-brand-preview-card span', 'settings-brand-preview-dark-ink'],
+            ['#settingsModal .settings-brand-preview-light span', 'settings-brand-preview-light-ink']
+        ]
+    },
+    {
+        name: 'the settings light-ink palette',
+        tokens: {
+            'settings-ink-topbar': '#f2fbfa',
+            'settings-ink-close': '#e8f7f5',
+            'settings-ink-hero': '#ecfbf9',
+            'settings-ink-hero-kicker': '#bff4ee'
+        },
+        literals: [
+            { value: '#f2fbfa', times: 1 }, { value: '#e8f7f5', times: 1 },
+            { value: '#ecfbf9', times: 1 }, { value: '#bff4ee', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-topbar', 'settings-ink-topbar'],
+            ['#settingsModal .settings-close-button', 'settings-ink-close'],
+            ['#settingsModal .settings-hero', 'settings-ink-hero'],
+            ['#settingsModal .settings-hero-kicker', 'settings-ink-hero-kicker']
+        ]
+    },
+    {
+        name: 'the settings emerald icon inks',
+        tokens: { 'settings-ink-profile-avatar': '#052e2c', 'settings-ink-theme-check': '#032a29' },
+        literals: [{ value: '#052e2c', times: 1 }, { value: '#032a29', times: 1 }],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-profile-avatar', 'settings-ink-profile-avatar'],
+            ['#settingsModal .theme-option.active::after', 'settings-ink-theme-check']
+        ]
+    },
+    {
+        name: 'the settings dark-green surface stops',
+        tokens: {
+            'settings-live-card-end': '#0d3c40',
+            'settings-phone-card-end': '#0b2c33',
+            'settings-message-bubble-start': '#0f3b3a',
+            'settings-message-bubble-end': '#0b2f36'
+        },
+        literals: [
+            { value: '#0d3c40', times: 1 }, { value: '#0b2c33', times: 1 },
+            { value: '#0f3b3a', times: 1 }, { value: '#0b2f36', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-live-card', 'settings-live-card-end'],
+            ['#settingsModal .settings-phone-card', 'settings-phone-card-end'],
+            ['#settingsModal .settings-phone .settings-preview-body', 'settings-message-bubble-start'],
+            ['#settingsModal .settings-phone .settings-preview-body', 'settings-message-bubble-end']
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
