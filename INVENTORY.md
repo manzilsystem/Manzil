@@ -2,25 +2,26 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 18/12 19:53 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
+آخر توليد: 18/12 22:15 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1594 PR مدموجة على main كلها، منها 11 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
+- 1594 PR مدموجة على main كلها، منها 9 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1845 test(e2e): قياس ١٠ حراس دلالية كمان في المتصفح (٣٣ اختبار في الملف) (18/12 19:01).
 - الموقع بيقدم النسخة 1.4.2 (manzil-3b6882f864) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- مفيش PR فحوصاتها شغالة دلوقتي.
+- #1847 test(e2e): قياس الألوان الخام من الورقة المحمّلة + ٤ حراس جداد (style + login + settings): فحوصات شغالة: 13/16 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 24/25 خلصت.
+- فحوصات main نفسه: 43/45 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
 - #1673 إشعار «بلاغ مستني قرارك» يقول الشقة والمبلغ والشهر: تعارض مع main.
 - #1690 WIP: تجربة تصميم لقطات الحالة (مش للدمج): العنوان أو الـlabel بيقول مش للدمج.
+- main نفسه فيه فحص فاشل: Write INVENTORY.md.
 
 **إيه اللي جاي** (الترتيب برقم الـPR، مش أولوية)
 - #1679 chore(deps): bump actions/upload-artifact from 4 to 7: الفحوصات 14/14 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
@@ -46,6 +47,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | blocked | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
+| [#1847](https://github.com/manzilsystem/Manzil/pull/1847) | test(e2e): قياس الألوان الخام من الورقة المحمّلة + ٤ حراس جداد (style + login + settings) | d0bd98fd | 13/16، فاشل 0، شغال 3 | blocked | فحوصات شغالة: 13/16 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -81,7 +83,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: eaad62be (18/12 19:01)، فحوصات 24/25 خضر
+- main: eaad62be (18/12 19:01)، فحوصات 43/45 خضر
 - آخر نشر ناجح على Pages: كوميت eaad62be (18/12 19:16)
 - Deploy Pages eaad62be: completed/success (18/12 19:01)
 - Deploy Pages f0ab741a: completed/success (18/12 17:37)
