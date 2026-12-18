@@ -1,0 +1,660 @@
+const { test, expect } = require('@playwright/test');
+const { loadShell } = require('./helpers');
+
+// الحراس النصية القديمة (tests/semantic-tokens.test.cjs) كانت بتقرأ css/style.css كنص
+// وتتأكد إن كل سطح بيرسم من التوكن الكانوني مش من لون مباشر. هنا بنقيس نفس الحاجة في المتصفح:
+// التوكن بيتقرأ مرة واحدة بقيمته الموثقة، والسطح الحقيقي بيرسم لونه المحسوب من التوكن،
+// والثيمين بيرسموا من نفس التوكن بقيمتين مختلفتين.
+
+const STATE_TOKENS = [
+    'state-success', 'state-success-soft', 'state-success-line',
+    'state-warning', 'state-warning-soft', 'state-warning-line',
+    'state-danger', 'state-danger-soft', 'state-danger-line',
+    'state-info', 'state-info-soft', 'state-info-line'
+];
+
+// الأسطح اللي الحارس النصي بيثبت إنها بتستهلك التوكن الكانوني بدل لون مباشر.
+const CONSUMERS = [
+    ['.report-tone-emerald', 'state-success'],
+    ['.report-tone-amber', 'state-warning'],
+    ['.report-tone-rose', 'state-danger'],
+    ['.report-tone-sky', 'state-info'],
+    ['.assistant-row.is-good strong', 'state-success'],
+    ['.assistant-row.is-bad strong', 'state-danger'],
+    ['.assistant-row.is-warn strong', 'state-warning'],
+    ['.app-input:user-invalid:not(:focus)', 'state-danger'],
+    ['.abdo-home-figure::after', 'state-success'],
+    ['.assistant-online-dot', 'state-success'],
+    ['.report-index-item.is-ready .report-index-state', 'state-success'],
+    ['.report-index-item.is-stale .report-index-state', 'state-warning'],
+    ['#settingsModal .settings-owner-stats .is-missing b', 'state-danger'],
+    ['#settingsModal .settings-rule-step.is-late .settings-rule-step-icon', 'state-danger'],
+    ['#settingsModal .settings-secondary-button.is-danger', 'state-danger']
+];
+
+// بيبني عنصر حقيقي مطابق للسلكتور جوه الصفحة (بالسلسلة اللي فوقه) عشان المتصفح يحسب لونه.
+async function paint(page, selector, theme) {
+    return page.evaluate(({ selector, theme }) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const root = document.getElementById('settingsModal') || document.body;
+        const parts = selector
+            .replace(/\[data-theme="[^"]*"\]\s*/g, '')
+            .replace(/::?(?:before|after|hover|focus|active|focus-visible)/g, '')
+            .replace(/:user-invalid/g, '')
+            .replace(/:is\(([^)]*)\)/g, (_, list) => list.split(',')[0].trim())
+            .replace(/:not\([^)]*\)/g, '')
+            .trim()
+            .split(/\s+/);
+        let parent = root;
+        let element = null;
+        for (const part of parts) {
+            element = document.createElement((part.match(/^[a-zA-Z]+/) || ['div'])[0]);
+            const id = part.match(/#([\w-]+)/);
+            if (id) element.id = id[1];
+            for (const cls of part.matchAll(/\.([\w-]+)/g)) element.classList.add(cls[1]);
+            for (const attr of part.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) element.setAttribute(attr[1], attr[2] ?? '');
+            parent.appendChild(element);
+            parent = element;
+        }
+        if (!element) return null;
+        const style = getComputedStyle(element);
+        const probe = document.createElement('div');
+        document.body.appendChild(probe);
+        const token = name => {
+            probe.style.color = '';
+            probe.style.color = `var(--${name})`;
+            return getComputedStyle(probe).color;
+        };
+        const painted = [style.color, style.backgroundColor, style.borderTopColor, style.borderInlineStartColor, style.outlineColor];
+        const result = { painted, shadow: style.boxShadow, tokenColors: {} };
+        parent = null;
+        probe.remove();
+        element.remove();
+        return result;
+    }, { selector, theme });
+}
+
+// نفس القياس بس مع توكن محدد: هل اللون المحسوب للسطح هو لون التوكن؟
+async function paintedFrom(page, selector, token, theme) {
+    return page.evaluate(({ selector, token, theme }) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const root = document.getElementById('settingsModal') || document.body;
+        const parts = selector
+            .replace(/\[data-theme="[^"]*"\]\s*/g, '')
+            .replace(/::?(?:before|after|hover|focus|active|focus-visible)/g, '')
+            .replace(/:user-invalid/g, '')
+            .replace(/:is\(([^)]*)\)/g, (_, list) => list.split(',')[0].trim())
+            .replace(/:not\([^)]*\)/g, '')
+            .trim()
+            .split(/\s+/);
+        let parent = root;
+        let element = null;
+        for (const part of parts) {
+            element = document.createElement((part.match(/^[a-zA-Z]+/) || ['div'])[0]);
+            const id = part.match(/#([\w-]+)/);
+            if (id) element.id = id[1];
+            for (const cls of part.matchAll(/\.([\w-]+)/g)) element.classList.add(cls[1]);
+            for (const attr of part.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) element.setAttribute(attr[1], attr[2] ?? '');
+            parent.appendChild(element);
+            parent = element;
+        }
+        const style = getComputedStyle(element);
+        const probe = document.createElement('div');
+        document.body.appendChild(probe);
+        probe.style.color = `var(--${token})`;
+        const wanted = getComputedStyle(probe).color;
+        const wantedBackground = (() => { probe.style.color = ''; probe.style.backgroundColor = `var(--${token})`; return getComputedStyle(probe).backgroundColor; })();
+        const result = {
+            wanted,
+            wantedBackground,
+            color: style.color,
+            background: style.backgroundColor,
+            border: style.borderTopColor,
+            shadow: style.boxShadow,
+            filter: style.filter,
+            matches: [style.color, style.backgroundColor, style.borderTopColor, style.outlineColor, style.borderInlineStartColor].includes(wanted)
+                || style.backgroundColor === wantedBackground
+                || style.boxShadow.includes(wanted.replace(/^rgb/, 'rgb'))
+        };
+        probe.remove();
+        element.remove();
+        return result;
+    }, { selector, token, theme });
+}
+
+test('both themes define every semantic state token and remap them', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const read = theme => page.evaluate(({ tokens, theme }) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const style = getComputedStyle(document.documentElement);
+        const out = {};
+        tokens.forEach(token => { out[token] = style.getPropertyValue(`--${token}`).trim(); });
+        return out;
+    }, { tokens: STATE_TOKENS, theme });
+
+    const dark = await read('dark');
+    const light = await read('light');
+    const missing = STATE_TOKENS.filter(token => !dark[token] || !light[token]);
+    expect(missing, `state tokens must resolve in both themes: ${missing.join(', ')}`).toEqual([]);
+    const notRemapped = STATE_TOKENS.filter(token => dark[token] === light[token]);
+    expect(notRemapped, `the light theme must remap: ${notRemapped.join(', ')}`).toEqual([]);
+
+    // التوكنز لازم تتعرّف في طبقة :root و يعيد الثيم اللايت تعريفها في بلوكه الكانوني.
+    const declared = await page.evaluate(tokens => {
+        const out = { root: [], light: [] };
+        for (const sheet of document.styleSheets) {
+            // نفس نطاق الحارس النصي: css/style.css. التوكنز معرّفة كمان في الـcritical CSS
+            // المضمّن، فعدّها على مستوى الصفحة بيخفي تراجع في الملف الأساسي.
+            if (!(sheet.href || '').includes('/css/style.css')) continue;
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText) continue;
+                const target = rule.selectorText.trim() === ':root' ? 'root' : (rule.selectorText.trim() === '[data-theme="light"]' ? 'light' : null);
+                if (!target) continue;
+                tokens.forEach(token => { if (rule.style.getPropertyValue(`--${token}`).trim()) out[target].push(token); }); } };
+            walk(list);
+        }
+        return out;
+    }, STATE_TOKENS);
+    expect(STATE_TOKENS.filter(token => !declared.root.includes(token)), 'the :root layer must declare every state token').toEqual([]);
+    expect(STATE_TOKENS.filter(token => !declared.light.includes(token)), 'the light theme block must remap every state token').toEqual([]);
+
+    // كل توكن حالة لازم يكون مستخدم في قاعدة واحدة على الأقل.
+    const used = await page.evaluate(() => {
+        const refs = new Set();
+        for (const sheet of document.styleSheets) {
+            let rules; try { rules = sheet.cssRules; } catch (e) { continue; }
+            const walk = list => { for (const rule of list) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.style) continue; for (const match of rule.cssText.matchAll(/var\((--state-[\w-]+)/g)) refs.add(match[1]); } };
+            walk(rules);
+        }
+        return [...refs];
+    });
+    const unused = STATE_TOKENS.filter(token => !used.includes(`--${token}`));
+    expect(unused, `state tokens no rule uses: ${unused.join(', ')}`).toEqual([]);
+});
+
+test('every semantic consumer takes its canonical state token in the parsed CSS', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    // القاعدة بتتأكد إن السطح بياخد التوكن مش لون مباشر. القياس هنا على الـCSSOM اللي المتصفح
+    // بناه (تصريح وقع من الـparser مش هيبان)، وعلى كل الأوراق المحمّلة مش css/style.css لوحدها.
+    const missing = await page.evaluate(pairs => {
+        const rules = [];
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText }); } };
+            walk(list);
+        }
+        const out = [];
+        for (const [selector, token] of pairs) {
+            const matched = rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
+            if (!matched.length) { out.push(`${selector}: no rule`); continue; }
+            if (!matched.some(rule => rule.text.includes(`var(--${token})`))) out.push(`${selector}: no rule takes var(--${token})`);
+        }
+        return out;
+    }, CONSUMERS);
+    expect(missing, missing.join('\n')).toEqual([]);
+});
+
+test('the four quick actions share the governing surface and paint no hue of their own', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const selectors = ['.quick-action-income', '.quick-action-expense', '.quick-action-resident', '.quick-action-report'];
+        const rules = [];
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.style || !rule.selectorText) continue; rules.push({ selector: rule.selectorText, cssText: rule.cssText }); } };
+            walk(list);
+        }
+        const own = [];
+        selectors.forEach(selector => {
+            rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector)).forEach(rule => {
+                const body = rule.cssText.slice(rule.cssText.indexOf('{') + 1);
+                if (/(?:^|;)\s*(?:color|background(?:-color)?)\s*:/.test(body)) own.push(rule.selector + ' :: ' + rule.cssText.slice(0, 120));
+            });
+        });
+        return { own };
+    });
+    expect(result.own, `quick actions must not paint their own colour:\n${result.own.join('\n')}`).toEqual([]);
+
+    for (const [selector, token] of [['.quick-action', 'c-primary-soft'], ['.quick-action i', 'c-primary-ink']]) {
+        const painted = await paintedFrom(page, selector, token, 'dark');
+        expect(painted.matches, `${selector} must paint var(--${token})`).toBe(true);
+    }
+});
+
+test('the light theme no longer carries per-selector colour overrides', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const overrides = await page.evaluate(() => {
+        const banned = ['.report-tone-emerald', '.report-tone-amber', '.report-tone-rose', '.report-tone-sky',
+            '.assistant-row.is-good strong', '.assistant-row.is-bad strong', '.assistant-row.is-warn strong'];
+        const found = [];
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText) continue;
+                if (!rule.selectorText.includes('[data-theme="light"]')) continue;
+                banned.forEach(selector => { if (rule.selectorText.includes(selector)) found.push(rule.selectorText); }); } };
+            walk(list);
+        }
+        return found;
+    });
+    expect(overrides, `the light theme must remap --state-* instead of overriding these selectors:\n${overrides.join('\n')}`).toEqual([]);
+});
+
+// لوحات الألوان الكانونية: كل لون بيتعرّف مرة واحدة في طبقة توكنز، وأي سطح بيستهلكه
+// لازم ياخده من التوكن مش من اللون المباشر. الجدول ده بديل الحراس النصية اللي كانت بتعدّ
+// HEX في الملف؛ القياس هنا على الـCSSOM اللي المتصفح بناه.
+const PALETTES = [
+    {
+        name: 'the settings emerald accent',
+        tokens: { 'settings-emerald': '#2ea879' },
+        literals: [{ value: '#2ea879', times: 1 }],
+        banned: [/rgba\(46,\s*168,\s*121/i],
+        consumers: [
+            ['#settingsModal .settings-card[data-tone="emerald"]', 'settings-emerald'],
+            ['#settingsModal .settings-owner-stats .is-linked b', 'settings-emerald'],
+            ['#settingsModal .settings-status', 'settings-emerald']
+        ]
+    },
+    {
+        name: 'the theme accents',
+        tokens: {
+            'theme-accent-dark': 'var(--c-primary)',
+            'theme-accent-light': 'var(--c-primary)',
+            'theme-accent-ocean': 'var(--c-primary)',
+            'theme-accent-amber': 'var(--c-primary)',
+            'theme-accent-turquoise': 'var(--c-primary)'
+        },
+        literals: [],
+        banned: [],
+        absentSelectors: [
+            '[data-theme="emerald"]', '[data-theme="ocean"]', '[data-theme="sand"]', '[data-theme="turquoise"]',
+            '#settingsModal .theme-preview-emerald', '#settingsModal .theme-preview-ocean',
+            '#settingsModal .theme-preview-sand', '#settingsModal .theme-preview-turquoise',
+            '.owner-theme-swatch.theme-preview-emerald', '.owner-theme-swatch.theme-preview-ocean',
+            '.owner-theme-swatch.theme-preview-sand', '.owner-theme-swatch.theme-preview-turquoise'
+        ],
+        consumers: [
+            ['[data-theme="dark"]', 'theme-accent-dark'],
+            ['[data-theme="light"]', 'theme-accent-light'],
+            ['#settingsModal .theme-preview-dark', 'theme-accent-dark'],
+            ['#settingsModal .theme-preview-light', 'theme-accent-light']
+        ]
+    },
+    {
+        name: 'the assistant accent ink',
+        tokens: { 'assistant-ink-on-accent': '#241a10' },
+        literals: [{ value: '#241a10', times: 1 }],
+        banned: [],
+        absentSelectors: ['[data-theme="emerald"]', '[data-theme="ocean"]', '[data-theme="sand"]', '[data-theme="turquoise"]'],
+        forbiddenUsage: [/color:\s*var\(--assistant-ink-on-accent\)/],
+        consumers: []
+    },
+    {
+        name: 'the dropdown shadow',
+        tokens: { 'shadow-dropdown': '0 18px 40px rgba(2, 6, 23, .34)' },
+        literals: [],
+        banned: [],
+        consumers: [['.manager-notifications-menu', 'shadow-dropdown']]
+    },
+    {
+        name: 'the print palette',
+        tokens: {
+            'print-bg': '#fff', 'print-ink': '#111827', 'print-line': '#cbd5e1', 'print-muted': '#475569',
+            'print-success': '#047857', 'print-danger': '#be123c', 'print-info': '#4338ca'
+        },
+        literals: [],
+        banned: [],
+        consumers: [],
+        printConsumers: [
+            ['print-bg', '#fff'], ['print-ink', '#111827'], ['print-line', '#cbd5e1'], ['print-muted', '#475569'],
+            ['print-success', '#047857'], ['print-danger', '#be123c'], ['print-info', '#4338ca']
+        ]
+    },
+    {
+        name: 'the emerald accent ink',
+        tokens: { 'settings-ink-on-accent': '#042d2c' },
+        literals: [{ value: '#042d2c', times: 1 }],
+        banned: [],
+        minUses: { 'settings-ink-on-accent': 5 },
+        consumers: []
+    },
+    {
+        name: 'the settings accent family',
+        tokens: {
+            'settings-accent': '#159e9a',
+            'settings-accent-bright': '#55c9bd',
+            'settings-gold': '#c9973d',
+            'settings-ink': '#071f27',
+            'settings-ink-2': '#0b2633',
+            'settings-ink-3': '#123b50'
+        },
+        literals: [{ value: '#159e9a', times: 1 }, { value: '#55c9bd', times: 1 }, { value: '#c9973d', times: 1 }, { value: '#0b2633', times: 1 }, { value: '#123b50', times: 1 }],
+        banned: [/rgba\(21,\s*158,\s*154/i, /rgba\(85,\s*201,\s*189/i, /rgba\(201,\s*151,\s*61/i],
+        consumers: [
+            ['#settingsModal .settings-card[data-tone="teal"]', 'settings-accent'],
+            ['#settingsModal .settings-card[data-tone="gold"]', 'settings-gold'],
+            ['#settingsModal .settings-brand-preview-dark', 'settings-ink-2'],
+            ['#settingsModal .settings-brand-preview-dark', 'settings-ink-3'],
+            ['#settingsModal .settings-phone-card', 'settings-ink'],
+            ['#settingsModal .settings-phone-card .settings-preview-icon', 'settings-accent-bright']
+        ]
+    },
+    {
+        name: 'the settings brand-preview palette',
+        tokens: {
+            'settings-brand-preview-light-surface': '#f2f7f6',
+            'settings-brand-preview-dark-ink': '#e7f3f1',
+            'settings-brand-preview-light-ink': '#173b48'
+        },
+        literals: [
+            { value: '#f2f7f6', times: 1 }, { value: '#e7f3f1', times: 1 }, { value: '#173b48', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-brand-preview-light', 'settings-brand-preview-light-surface'],
+            ['#settingsModal .settings-brand-preview-card span', 'settings-brand-preview-dark-ink'],
+            ['#settingsModal .settings-brand-preview-light span', 'settings-brand-preview-light-ink']
+        ]
+    },
+    {
+        name: 'the settings light-ink palette',
+        tokens: {
+            'settings-ink-topbar': '#f2fbfa',
+            'settings-ink-close': '#e8f7f5',
+            'settings-ink-hero': '#ecfbf9',
+            'settings-ink-hero-kicker': '#bff4ee'
+        },
+        literals: [
+            { value: '#f2fbfa', times: 1 }, { value: '#e8f7f5', times: 1 },
+            { value: '#ecfbf9', times: 1 }, { value: '#bff4ee', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-topbar', 'settings-ink-topbar'],
+            ['#settingsModal .settings-close-button', 'settings-ink-close'],
+            ['#settingsModal .settings-hero', 'settings-ink-hero'],
+            ['#settingsModal .settings-hero-kicker', 'settings-ink-hero-kicker']
+        ]
+    },
+    {
+        name: 'the settings emerald icon inks',
+        tokens: { 'settings-ink-profile-avatar': '#052e2c', 'settings-ink-theme-check': '#032a29' },
+        literals: [{ value: '#052e2c', times: 1 }, { value: '#032a29', times: 1 }],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-profile-avatar', 'settings-ink-profile-avatar'],
+            ['#settingsModal .theme-option.active::after', 'settings-ink-theme-check']
+        ]
+    },
+    {
+        name: 'the settings dark-green surface stops',
+        tokens: {
+            'settings-live-card-end': '#0d3c40',
+            'settings-phone-card-end': '#0b2c33',
+            'settings-message-bubble-start': '#0f3b3a',
+            'settings-message-bubble-end': '#0b2f36'
+        },
+        literals: [
+            { value: '#0d3c40', times: 1 }, { value: '#0b2c33', times: 1 },
+            { value: '#0f3b3a', times: 1 }, { value: '#0b2f36', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-live-card', 'settings-live-card-end'],
+            ['#settingsModal .settings-phone-card', 'settings-phone-card-end'],
+            ['#settingsModal .settings-phone .settings-preview-body', 'settings-message-bubble-start'],
+            ['#settingsModal .settings-phone .settings-preview-body', 'settings-message-bubble-end']
+        ]
+    },
+    {
+        name: 'the settings veil scale',
+        tokens: {
+            'settings-veil-4': 'rgba(255, 255, 255, .04)',
+            'settings-veil-5': 'rgba(255, 255, 255, .05)',
+            'settings-veil-6': 'rgba(255, 255, 255, .06)',
+            'settings-veil-8': 'rgba(255, 255, 255, .08)',
+            'settings-veil-9': 'rgba(255, 255, 255, .09)',
+            'settings-veil-10': 'rgba(255, 255, 255, .1)',
+            'settings-veil-12': 'rgba(255, 255, 255, .12)',
+            'settings-veil-14': 'rgba(255, 255, 255, .14)',
+            'settings-veil-16': 'rgba(255, 255, 255, .16)',
+            'settings-veil-18': 'rgba(255, 255, 255, .18)',
+            'settings-veil-32': 'rgba(255, 255, 255, .32)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-veil-4': 1, 'settings-veil-5': 1, 'settings-veil-6': 1, 'settings-veil-8': 1,
+            'settings-veil-9': 1, 'settings-veil-10': 1, 'settings-veil-12': 1, 'settings-veil-14': 1,
+            'settings-veil-16': 1, 'settings-veil-18': 1, 'settings-veil-32': 1
+        },
+        rawLiterals: [/rgba\(255,\s*255,\s*255,/],
+        consumers: []
+    },
+    {
+        name: 'the settings muted-ink scale',
+        tokens: {
+            'settings-muted-ink-58': 'rgba(220, 240, 237, .58)',
+            'settings-muted-ink-60': 'rgba(220, 240, 237, .6)',
+            'settings-muted-ink-62': 'rgba(220, 240, 237, .62)',
+            'settings-muted-ink-72': 'rgba(220, 240, 237, .72)',
+            'settings-muted-ink-bright-66': 'rgba(226, 244, 242, .66)',
+            'settings-muted-ink-bright-68': 'rgba(233, 247, 246, .68)',
+            'settings-muted-ink-bright-70': 'rgba(226, 246, 243, .7)',
+            'settings-muted-ink-bright-72': 'rgba(226, 246, 243, .72)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-muted-ink-58': 1, 'settings-muted-ink-60': 1, 'settings-muted-ink-62': 1,
+            'settings-muted-ink-72': 1, 'settings-muted-ink-bright-66': 1, 'settings-muted-ink-bright-68': 1,
+            'settings-muted-ink-bright-70': 1, 'settings-muted-ink-bright-72': 1
+        },
+        rawLiterals: [/rgba\((220,\s*240,\s*237|226,\s*246,\s*243|226,\s*244,\s*242|233,\s*247,\s*246),/],
+        consumers: []
+    },
+    {
+        name: 'the settings bright-gold scale',
+        tokens: {
+            'settings-gold-bright': '#f0cc7e',
+            'settings-gold-veil-10': 'rgba(240, 204, 126, .1)',
+            'settings-gold-veil-14': 'rgba(240, 204, 126, .14)',
+            'settings-gold-veil-28': 'rgba(240, 204, 126, .28)',
+            'settings-gold-veil-35': 'rgba(240, 204, 126, .35)',
+            'settings-gold-veil-40': 'rgba(240, 204, 126, .4)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-gold-bright': 1, 'settings-gold-veil-10': 1, 'settings-gold-veil-14': 1,
+            'settings-gold-veil-28': 1, 'settings-gold-veil-35': 1, 'settings-gold-veil-40': 1
+        },
+        rawLiterals: [/#f0cc7e|rgba\(240,\s*204,\s*126,/],
+        consumers: []
+    },
+    {
+        name: 'the settings danger-veil scale',
+        tokens: {
+            'settings-danger-veil-8': 'rgba(244, 63, 94, .08)',
+            'settings-danger-veil-10': 'rgba(244, 63, 94, .1)',
+            'settings-danger-veil-30': 'rgba(244, 63, 94, .3)',
+            'settings-danger-veil-50': 'rgba(244, 63, 94, .5)'
+        },
+        literals: [],
+        banned: [],
+        minUses: {
+            'settings-danger-veil-8': 1, 'settings-danger-veil-10': 1,
+            'settings-danger-veil-30': 1, 'settings-danger-veil-50': 1
+        },
+        rawLiterals: [/rgba\(244,\s*63,\s*94,/],
+        consumers: []
+    },
+    {
+        name: 'the settings card-tone accents',
+        tokens: {
+            'settings-card-sky': '#38a8e0',
+            'settings-card-violet': '#8b7cf6',
+            'settings-card-amber': '#e0a034',
+            'settings-card-rose': '#e06a8b',
+            'settings-card-indigo': '#6477e8'
+        },
+        literals: [
+            { value: '#38a8e0', times: 1 }, { value: '#8b7cf6', times: 1 }, { value: '#e0a034', times: 1 },
+            { value: '#e06a8b', times: 1 }, { value: '#6477e8', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-card[data-tone="sky"]', 'settings-card-sky'],
+            ['#settingsModal .settings-card[data-tone="violet"]', 'settings-card-violet'],
+            ['#settingsModal .settings-card[data-tone="amber"]', 'settings-card-amber'],
+            ['#settingsModal .settings-card[data-tone="rose"]', 'settings-card-rose'],
+            ['#settingsModal .settings-card[data-tone="indigo"]', 'settings-card-indigo']
+        ]
+    },
+    {
+        name: 'the settings danger hover ink',
+        tokens: { 'settings-danger-hover-ink': '#fda4af' },
+        literals: [{ value: '#fda4af', times: 1 }],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-secondary-button.is-danger:hover', 'settings-danger-hover-ink']
+        ]
+    },
+    {
+        name: 'the settings WhatsApp dot',
+        tokens: { 'settings-whatsapp': '#25d366', 'settings-whatsapp-veil-14': 'rgba(37, 211, 102, .14)' },
+        literals: [],
+        banned: [],
+        minUses: { 'settings-whatsapp': 1, 'settings-whatsapp-veil-14': 1 },
+        rawLiterals: [/#25d366|rgba\(37,\s*211,\s*102,/],
+        consumers: []
+    },
+];
+
+for (const palette of PALETTES) {
+    test(`${palette.name} resolves from one canonical token`, async ({ page }) => {
+        await loadShell(page, { loadReports: false });
+        const measured = await page.evaluate(names => {
+            const tokens = {};
+            const texts = [];
+            const rules = [];
+            for (const sheet of document.styleSheets) {
+                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                let list; try { list = sheet.cssRules; } catch (e) { continue; }
+                const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } texts.push(rule.cssText); if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText });
+                    for (const name of names) { const value = rule.style.getPropertyValue(`--${name}`).trim(); if (value) (tokens[name] = tokens[name] || []).push(value); } } };
+                walk(list);
+            }
+            const printRules = [];
+            for (const sheet of document.styleSheets) {
+                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                let list; try { list = sheet.cssRules; } catch (e) { continue; }
+                for (const rule of list) {
+                    if (!rule.media || !rule.cssRules) continue;
+                    if (!String(rule.conditionText || rule.media.mediaText || '').includes('print')) continue;
+                    for (const inner of rule.cssRules) printRules.push(inner.cssText);
+                }
+            }
+            const bareTexts = texts.map(text => text.replace(/--[\w-]+\s*:[^;]*;?/g, ''));
+            return { tokens, text: texts.join('\n'), bareText: bareTexts.join('\n'), rules, printText: printRules.join('\n') };
+        }, Object.keys(palette.tokens));
+
+        const problems = [];
+        for (const [name, expected] of Object.entries(palette.tokens)) {
+            const declared = measured.tokens[name] || [];
+            if (declared.length !== 1) problems.push(`--${name}: parsed ${declared.length} times (must be exactly 1)`);
+            else if (declared[0] !== expected) problems.push(`--${name}: "${declared[0]}" instead of "${expected}"`);
+        }
+        for (const literal of palette.literals) {
+            const found = (measured.text.match(new RegExp(literal.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')) || []).length;
+            if (found !== literal.times) problems.push(`${literal.value} appears ${found} times, must be ${literal.times}`);
+        }
+        for (const banned of palette.banned) {
+            if (banned.test(measured.text)) problems.push(`${banned} must resolve from the token via color-mix`);
+        }
+        for (const [token, minimum] of Object.entries(palette.minUses || {})) {
+            const uses = (measured.text.match(new RegExp(`var\\(--${token}\\)`, 'g')) || []).length;
+            if (uses < minimum) problems.push(`--${token} is used ${uses} times, must be at least ${minimum}`);
+        }
+        for (const [token, literal] of palette.printConsumers || []) {
+            if (!measured.printText.includes(`var(--${token})`)) problems.push(`the print block must consume var(--${token})`);
+            if (measured.printText.includes(literal)) problems.push(`the print block must not keep the raw ${literal} literal`);
+        }
+        for (const pattern of palette.rawLiterals || []) {
+            if (pattern.test(measured.bareText)) problems.push(`${pattern} must not appear outside its token definition`);
+        }
+        for (const selector of palette.absentSelectors || []) {
+            if (measured.rules.some(rule => rule.selector.split(',').map(part => part.trim()).includes(selector))) {
+                problems.push(`${selector}: the retired rule must not exist`);
+            }
+        }
+        for (const pattern of palette.forbiddenUsage || []) {
+            if (pattern.test(measured.text)) problems.push(`${pattern} must not appear in any rule`);
+        }
+        for (const [selector, token] of palette.consumers) {
+            const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
+            if (!matched.length) problems.push(`${selector}: no rule`);
+            else if (!matched.some(rule => rule.text.includes(`var(--${token})`))) problems.push(`${selector}: no rule takes var(--${token})`);
+        }
+        expect(problems, problems.join('\n')).toEqual([]);
+    });
+}
+
+test('the report primary action keeps AA contrast for its white label, resting and on hover', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        state.buildingName = 'عمارة الاختبار';
+        state.residents = [{ id: 'r1', name: 'أحمد', apartmentNumber: '3', monthlyAmount: 100, createdAt: '2024-01-01T00:00:00.000Z' }];
+        if (typeof renderAll === 'function') renderAll();
+        switchTab('reports');
+    });
+    await page.waitForFunction(() => window.__manzilReportsReady === true, undefined, { timeout: 30_000 }).catch(() => {});
+    await page.evaluate(() => {
+        const nav = document.querySelector('[data-report-nav="apartments"]');
+        if (nav) nav.click();
+    });
+    await page.waitForTimeout(1200);
+
+    const measure = theme => page.evaluate(theme => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const button = document.querySelector('.report-action-primary');
+        if (!button) return null;
+        const parse = value => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const luminance = rgb => {
+            const [r, g, b] = rgb.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a, b) => {
+            const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+            return (light + 0.05) / (dark + 0.05);
+        };
+        const resting = getComputedStyle(button);
+        const ink = parse(resting.color);
+        const background = parse(resting.backgroundColor);
+        let hoverBackground = null;
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText || !rule.selectorText.includes('.report-action-primary')) continue;
+                const value = rule.style.getPropertyValue('background-color') || rule.style.getPropertyValue('background');
+                if (rule.selectorText.includes('hover') && value) hoverBackground = value.trim(); } };
+            walk(list);
+        }
+        const probe = document.createElement('button');
+        button.parentElement.appendChild(probe);
+        probe.style.backgroundColor = hoverBackground || '';
+        const hover = parse(getComputedStyle(probe).backgroundColor);
+        probe.remove();
+        return { theme, resting: ratio(background, ink), hover: hover.length === 3 ? ratio(hover, ink) : null, hoverBackground };
+    }, theme);
+
+    for (const theme of ['dark', 'light']) {
+        const result = await measure(theme);
+        expect(result, `a primary report action must be on screen (${theme})`).not.toBeNull();
+        expect(result.resting, `resting contrast in ${theme} is ${result.resting && result.resting.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        if (result.hover !== null) {
+            expect(result.hover, `hover contrast in ${theme} is ${result.hover.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        }
+    }
+});
