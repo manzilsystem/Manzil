@@ -774,25 +774,39 @@ const PALETTES = [
             ['.report-index-item:hover', /rgba\(2,\s*8,\s*23/]
         ]
     },
+    {
+        name: 'the pin-lock shell',
+        sheet: 'login.css',
+        tokens: {},
+        literals: [{ value: '#111827', times: 0 }],
+        banned: [/!important/],
+        singleRules: ['#pinLockModal .auth-shell'],
+        consumers: [],
+        consumerPatterns: [
+            ['#pinLockModal .auth-shell', /min-height:\s*100dvh/],
+            ['#pinLockModal .auth-shell', /overflow:\s*hidden/],
+            ['#pinLockModal .auth-shell', /background-image:\s*url\(["']?\.\.\/icons\/auth-bg-dark\.webp["']?\)/]
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
     test(`${palette.name} resolves from one canonical token`, async ({ page }) => {
         await loadShell(page, { loadReports: false });
-        const measured = await page.evaluate(async names => {
+        const measured = await page.evaluate(async ({ names, sheetName }) => {
             const tokens = {};
             const texts = [];
             const rules = [];
             for (const sheet of document.styleSheets) {
-                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                if (!(sheet.href || '').includes(`/css/${sheetName}`)) continue;
                 let list; try { list = sheet.cssRules; } catch (e) { continue; }
-                const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } texts.push(rule.cssText); if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText });
+                const walk = (items, nested) => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules, true); continue; } texts.push(rule.cssText); if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText, nested: Boolean(nested) });
                     for (const name of names) { const value = rule.style.getPropertyValue(`--${name}`).trim(); if (value) (tokens[name] = tokens[name] || []).push(value); } } };
-                walk(list);
+                walk(list, false);
             }
             const printRules = [];
             for (const sheet of document.styleSheets) {
-                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                if (!(sheet.href || '').includes(`/css/${sheetName}`)) continue;
                 let list; try { list = sheet.cssRules; } catch (e) { continue; }
                 for (const rule of list) {
                     if (!rule.media || !rule.cssRules) continue;
@@ -804,10 +818,10 @@ for (const palette of PALETTES) {
             // الـCSSOM بيطبّع الألوان (#fff -> rgb(255, 255, 255))، فعدّ اللون المباشر
             // لازم يتقرأ من نص الورقة نفسها اللي الصفحة حمّلتها، زي ما الحارس النصي كان بيعمل.
             let rawText = '';
-            try { rawText = await (await fetch('/css/style.css')).text(); } catch (e) { rawText = ''; }
+            try { rawText = await (await fetch(`/css/${sheetName}`)).text(); } catch (e) { rawText = ''; }
             const source = rawText || texts.join('\n');
             return { tokens, text: texts.join('\n'), bareText: bareTexts.join('\n'), rawText: source, rules, printText: printRules.join('\n') };
-        }, Object.keys(palette.tokens));
+        }, { names: Object.keys(palette.tokens), sheetName: palette.sheet || 'style.css' });
 
         const problems = [];
         for (const [name, expected] of Object.entries(palette.tokens)) {
@@ -820,7 +834,7 @@ for (const palette of PALETTES) {
             if (found !== literal.times) problems.push(`${literal.value} appears ${found} times, must be ${literal.times}`);
         }
         for (const banned of palette.banned) {
-            if (banned.test(measured.text)) problems.push(`${banned} must resolve from the token via color-mix`);
+            if (banned.test(measured.text)) problems.push(`${banned} must not appear in the sheet`);
         }
         for (const [token, minimum] of Object.entries(palette.minUses || {})) {
             const uses = (measured.text.match(new RegExp(`var\\(--${token}\\)`, 'g')) || []).length;
@@ -833,6 +847,11 @@ for (const palette of PALETTES) {
         for (const pattern of palette.rawLiterals || []) {
             const bareSource = measured.rawText.replace(/--[\w-]+\s*:[^;]*;?/g, '');
             if (pattern.test(bareSource)) problems.push(`${pattern} must not appear outside its token definition`);
+        }
+        for (const selector of palette.singleRules || []) {
+            // الحارس النصي كان بيعدّ التصريح على مستوى الملف، فقواعد جوه @media مش بتتحسب.
+            const count = measured.rules.filter(rule => !rule.nested && rule.selector.split(',').map(part => part.trim()).includes(selector)).length;
+            if (count !== 1) problems.push(`${selector}: declared ${count} times (must be exactly 1)`);
         }
         for (const [selector, pattern] of palette.consumerPatterns || []) {
             const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));

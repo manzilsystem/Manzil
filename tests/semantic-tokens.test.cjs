@@ -448,14 +448,3 @@ test('the report PDF builders route structural literals to REPORT_PDF_PALETTE', 
     }
 });
 
-test('the pin-lock shell has one canonical component rule without stale raw colors', () => {
-    const login = read('css/login.css');
-    const shells = [...login.matchAll(/\n#pinLockModal \.auth-shell \{([^}]*)\}/g)];
-    assert.equal(shells.length, 1, 'the sign-in shell must be declared once; duplicate rules drift from the canonical one');
-    assert.match(shells[0][1], /min-height: 100dvh/, 'the shell fills the viewport');
-    assert.match(shells[0][1], /overflow: hidden/, 'the shell keeps its scroll containment');
-    assert.match(shells[0][1], /background-image: url\('\.\.\/icons\/auth-bg-dark\.webp'\)/,
-        'the shell paints the brand photo from the shipped asset');
-    assert.doesNotMatch(login, /!important/, 'the sign-in stylesheet must not need !important');
-    assert.equal((login.match(/#111827/g) || []).length, 0, 'the sign-in keeps no stale app ink');
-});
