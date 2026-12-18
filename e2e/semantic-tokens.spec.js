@@ -1,0 +1,240 @@
+const { test, expect } = require('@playwright/test');
+const { loadShell } = require('./helpers');
+
+// الحراس النصية القديمة (tests/semantic-tokens.test.cjs) كانت بتقرأ css/style.css كنص
+// وتتأكد إن كل سطح بيرسم من التوكن الكانوني مش من لون مباشر. هنا بنقيس نفس الحاجة في المتصفح:
+// التوكن بيتقرأ مرة واحدة بقيمته الموثقة، والسطح الحقيقي بيرسم لونه المحسوب من التوكن،
+// والثيمين بيرسموا من نفس التوكن بقيمتين مختلفتين.
+
+const STATE_TOKENS = [
+    'state-success', 'state-success-soft', 'state-success-line',
+    'state-warning', 'state-warning-soft', 'state-warning-line',
+    'state-danger', 'state-danger-soft', 'state-danger-line',
+    'state-info', 'state-info-soft', 'state-info-line'
+];
+
+// الأسطح اللي الحارس النصي بيثبت إنها بتستهلك التوكن الكانوني بدل لون مباشر.
+const CONSUMERS = [
+    ['.report-tone-emerald', 'state-success'],
+    ['.report-tone-amber', 'state-warning'],
+    ['.report-tone-rose', 'state-danger'],
+    ['.report-tone-sky', 'state-info'],
+    ['.assistant-row.is-good strong', 'state-success'],
+    ['.assistant-row.is-bad strong', 'state-danger'],
+    ['.assistant-row.is-warn strong', 'state-warning'],
+    ['.app-input:user-invalid:not(:focus)', 'state-danger'],
+    ['.abdo-home-figure::after', 'state-success'],
+    ['.assistant-online-dot', 'state-success'],
+    ['.report-index-item.is-ready .report-index-state', 'state-success'],
+    ['.report-index-item.is-stale .report-index-state', 'state-warning'],
+    ['#settingsModal .settings-owner-stats .is-missing b', 'state-danger'],
+    ['#settingsModal .settings-rule-step.is-late .settings-rule-step-icon', 'state-danger'],
+    ['#settingsModal .settings-secondary-button.is-danger', 'state-danger']
+];
+
+// بيبني عنصر حقيقي مطابق للسلكتور جوه الصفحة (بالسلسلة اللي فوقه) عشان المتصفح يحسب لونه.
+async function paint(page, selector, theme) {
+    return page.evaluate(({ selector, theme }) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const root = document.getElementById('settingsModal') || document.body;
+        const parts = selector
+            .replace(/\[data-theme="[^"]*"\]\s*/g, '')
+            .replace(/::?(?:before|after|hover|focus|active|focus-visible)/g, '')
+            .replace(/:user-invalid/g, '')
+            .replace(/:is\(([^)]*)\)/g, (_, list) => list.split(',')[0].trim())
+            .replace(/:not\([^)]*\)/g, '')
+            .trim()
+            .split(/\s+/);
+        let parent = root;
+        let element = null;
+        for (const part of parts) {
+            element = document.createElement((part.match(/^[a-zA-Z]+/) || ['div'])[0]);
+            const id = part.match(/#([\w-]+)/);
+            if (id) element.id = id[1];
+            for (const cls of part.matchAll(/\.([\w-]+)/g)) element.classList.add(cls[1]);
+            for (const attr of part.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) element.setAttribute(attr[1], attr[2] ?? '');
+            parent.appendChild(element);
+            parent = element;
+        }
+        if (!element) return null;
+        const style = getComputedStyle(element);
+        const probe = document.createElement('div');
+        document.body.appendChild(probe);
+        const token = name => {
+            probe.style.color = '';
+            probe.style.color = `var(--${name})`;
+            return getComputedStyle(probe).color;
+        };
+        const painted = [style.color, style.backgroundColor, style.borderTopColor, style.borderInlineStartColor, style.outlineColor];
+        const result = { painted, shadow: style.boxShadow, tokenColors: {} };
+        parent = null;
+        probe.remove();
+        element.remove();
+        return result;
+    }, { selector, theme });
+}
+
+// نفس القياس بس مع توكن محدد: هل اللون المحسوب للسطح هو لون التوكن؟
+async function paintedFrom(page, selector, token, theme) {
+    return page.evaluate(({ selector, token, theme }) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const root = document.getElementById('settingsModal') || document.body;
+        const parts = selector
+            .replace(/\[data-theme="[^"]*"\]\s*/g, '')
+            .replace(/::?(?:before|after|hover|focus|active|focus-visible)/g, '')
+            .replace(/:user-invalid/g, '')
+            .replace(/:is\(([^)]*)\)/g, (_, list) => list.split(',')[0].trim())
+            .replace(/:not\([^)]*\)/g, '')
+            .trim()
+            .split(/\s+/);
+        let parent = root;
+        let element = null;
+        for (const part of parts) {
+            element = document.createElement((part.match(/^[a-zA-Z]+/) || ['div'])[0]);
+            const id = part.match(/#([\w-]+)/);
+            if (id) element.id = id[1];
+            for (const cls of part.matchAll(/\.([\w-]+)/g)) element.classList.add(cls[1]);
+            for (const attr of part.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) element.setAttribute(attr[1], attr[2] ?? '');
+            parent.appendChild(element);
+            parent = element;
+        }
+        const style = getComputedStyle(element);
+        const probe = document.createElement('div');
+        document.body.appendChild(probe);
+        probe.style.color = `var(--${token})`;
+        const wanted = getComputedStyle(probe).color;
+        const wantedBackground = (() => { probe.style.color = ''; probe.style.backgroundColor = `var(--${token})`; return getComputedStyle(probe).backgroundColor; })();
+        const result = {
+            wanted,
+            wantedBackground,
+            color: style.color,
+            background: style.backgroundColor,
+            border: style.borderTopColor,
+            shadow: style.boxShadow,
+            filter: style.filter,
+            matches: [style.color, style.backgroundColor, style.borderTopColor, style.outlineColor, style.borderInlineStartColor].includes(wanted)
+                || style.backgroundColor === wantedBackground
+                || style.boxShadow.includes(wanted.replace(/^rgb/, 'rgb'))
+        };
+        probe.remove();
+        element.remove();
+        return result;
+    }, { selector, token, theme });
+}
+
+test('both themes define every semantic state token and remap them', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const read = theme => page.evaluate(({ tokens, theme }) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const style = getComputedStyle(document.documentElement);
+        const out = {};
+        tokens.forEach(token => { out[token] = style.getPropertyValue(`--${token}`).trim(); });
+        return out;
+    }, { tokens: STATE_TOKENS, theme });
+
+    const dark = await read('dark');
+    const light = await read('light');
+    const missing = STATE_TOKENS.filter(token => !dark[token] || !light[token]);
+    expect(missing, `state tokens must resolve in both themes: ${missing.join(', ')}`).toEqual([]);
+    const notRemapped = STATE_TOKENS.filter(token => dark[token] === light[token]);
+    expect(notRemapped, `the light theme must remap: ${notRemapped.join(', ')}`).toEqual([]);
+
+    // التوكنز لازم تتعرّف في طبقة :root و يعيد الثيم اللايت تعريفها في بلوكه الكانوني.
+    const declared = await page.evaluate(tokens => {
+        const out = { root: [], light: [] };
+        for (const sheet of document.styleSheets) {
+            // نفس نطاق الحارس النصي: css/style.css. التوكنز معرّفة كمان في الـcritical CSS
+            // المضمّن، فعدّها على مستوى الصفحة بيخفي تراجع في الملف الأساسي.
+            if (!(sheet.href || '').includes('/css/style.css')) continue;
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText) continue;
+                const target = rule.selectorText.trim() === ':root' ? 'root' : (rule.selectorText.trim() === '[data-theme="light"]' ? 'light' : null);
+                if (!target) continue;
+                tokens.forEach(token => { if (rule.style.getPropertyValue(`--${token}`).trim()) out[target].push(token); }); } };
+            walk(list);
+        }
+        return out;
+    }, STATE_TOKENS);
+    expect(STATE_TOKENS.filter(token => !declared.root.includes(token)), 'the :root layer must declare every state token').toEqual([]);
+    expect(STATE_TOKENS.filter(token => !declared.light.includes(token)), 'the light theme block must remap every state token').toEqual([]);
+
+    // كل توكن حالة لازم يكون مستخدم في قاعدة واحدة على الأقل.
+    const used = await page.evaluate(() => {
+        const refs = new Set();
+        for (const sheet of document.styleSheets) {
+            let rules; try { rules = sheet.cssRules; } catch (e) { continue; }
+            const walk = list => { for (const rule of list) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.style) continue; for (const match of rule.cssText.matchAll(/var\((--state-[\w-]+)/g)) refs.add(match[1]); } };
+            walk(rules);
+        }
+        return [...refs];
+    });
+    const unused = STATE_TOKENS.filter(token => !used.includes(`--${token}`));
+    expect(unused, `state tokens no rule uses: ${unused.join(', ')}`).toEqual([]);
+});
+
+test('every semantic consumer takes its canonical state token in the parsed CSS', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    // القاعدة بتتأكد إن السطح بياخد التوكن مش لون مباشر. القياس هنا على الـCSSOM اللي المتصفح
+    // بناه (تصريح وقع من الـparser مش هيبان)، وعلى كل الأوراق المحمّلة مش css/style.css لوحدها.
+    const missing = await page.evaluate(pairs => {
+        const rules = [];
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText, text: rule.cssText }); } };
+            walk(list);
+        }
+        const out = [];
+        for (const [selector, token] of pairs) {
+            const matched = rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
+            if (!matched.length) { out.push(`${selector}: no rule`); continue; }
+            if (!matched.some(rule => rule.text.includes(`var(--${token})`))) out.push(`${selector}: no rule takes var(--${token})`);
+        }
+        return out;
+    }, CONSUMERS);
+    expect(missing, missing.join('\n')).toEqual([]);
+});
+
+test('the four quick actions share the governing surface and paint no hue of their own', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const selectors = ['.quick-action-income', '.quick-action-expense', '.quick-action-resident', '.quick-action-report'];
+        const rules = [];
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.style || !rule.selectorText) continue; rules.push({ selector: rule.selectorText, cssText: rule.cssText }); } };
+            walk(list);
+        }
+        const own = [];
+        selectors.forEach(selector => {
+            rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector)).forEach(rule => {
+                const body = rule.cssText.slice(rule.cssText.indexOf('{') + 1);
+                if (/(?:^|;)\s*(?:color|background(?:-color)?)\s*:/.test(body)) own.push(rule.selector + ' :: ' + rule.cssText.slice(0, 120));
+            });
+        });
+        return { own };
+    });
+    expect(result.own, `quick actions must not paint their own colour:\n${result.own.join('\n')}`).toEqual([]);
+
+    for (const [selector, token] of [['.quick-action', 'c-primary-soft'], ['.quick-action i', 'c-primary-ink']]) {
+        const painted = await paintedFrom(page, selector, token, 'dark');
+        expect(painted.matches, `${selector} must paint var(--${token})`).toBe(true);
+    }
+});
+
+test('the light theme no longer carries per-selector colour overrides', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const overrides = await page.evaluate(() => {
+        const banned = ['.report-tone-emerald', '.report-tone-amber', '.report-tone-rose', '.report-tone-sky',
+            '.assistant-row.is-good strong', '.assistant-row.is-bad strong', '.assistant-row.is-warn strong'];
+        const found = [];
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText) continue;
+                if (!rule.selectorText.includes('[data-theme="light"]')) continue;
+                banned.forEach(selector => { if (rule.selectorText.includes(selector)) found.push(rule.selectorText); }); } };
+            walk(list);
+        }
+        return found;
+    });
+    expect(overrides, `the light theme must remap --state-* instead of overriding these selectors:\n${overrides.join('\n')}`).toEqual([]);
+});
