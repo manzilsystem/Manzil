@@ -20,8 +20,6 @@ const REFERENCE = 1280;
 const SHARED = {
     brandHead: '#pinLockModal .auth-brand-head',
     brandLogo: '#pinLockModal .auth-logo-frame img',
-    brandOverline: '#pinLockModal .auth-brand-kicker',
-    brandDescription: '#pinLockModal .auth-brand-sub',
     benefitOne: '#pinLockModal .auth-brand-benefits li:nth-of-type(1)',
     benefitTwo: '#pinLockModal .auth-brand-benefits li:nth-of-type(2)',
     benefitThree: '#pinLockModal .auth-brand-benefits li:nth-of-type(3)',
@@ -100,10 +98,10 @@ function expectSameIdentity(actual, reference, label) {
     for (const [key, expected] of Object.entries(reference.elements)) {
         const got = actual.elements[key];
         expect(got && got.missing, `${key} must exist at ${label}`).toBeFalsy();
-        if (!['brandOverline', 'brandDescription', 'benefitOne', 'benefitTwo', 'benefitThree', 'trustNote'].includes(key)) {
+        if (!['benefitOne', 'benefitTwo', 'benefitThree', 'trustNote'].includes(key)) {
             expect(got.visible, `${key} must stay visible at ${label}`).toBe(true);
         }
-        if (!['brandOverline', 'brandDescription', 'benefitOne', 'benefitTwo', 'benefitThree', 'trustNote'].includes(key)) {
+        if (!['benefitOne', 'benefitTwo', 'benefitThree', 'trustNote'].includes(key)) {
             for (const prop of IDENTITY_PROPS) {
                 expect(got[prop], `${key} ${prop} at ${label}`).toBe(expected[prop]);
             }

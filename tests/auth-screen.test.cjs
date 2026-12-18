@@ -149,19 +149,18 @@ test('sign-in copy no longer carries superseded fallback rules', () => {
     // only the phone layout drops the decorative rows.
     const phoneBlock = loginBlock('@media (max-width: 899px) {');
     const desktopLogin = login.replace(phoneBlock, '');
-    for (const selector of ['.auth-brand-panel', '.auth-brand-head', '.auth-brand-title', '.auth-form-heading',
+    for (const selector of ['.auth-brand-panel', '.auth-brand-head', '.auth-form-heading',
         '.auth-kicker', '.auth-section-label', '.auth-mode-grid', '.auth-mode-button i', '.auth-security-note',
         '.auth-links-row']) {
         const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         assert.doesNotMatch(desktopLogin, new RegExp(`${escaped}[^{}]*\\{[^}]*display:\\s*none`),
             `${selector} must stay visible on every desktop size`);
     }
-    // The phone layout drops the identity copy that the card already repeats, so the
-    // form is not pushed below the fold by a second heading.
-    for (const selector of ['.auth-brand-kicker', '.auth-brand-title', '.auth-brand-sub']) {
-        const escaped = selector.replace(/\./g, '\\.');
-        assert.match(phoneBlock, new RegExp(`${escaped}[^{}]*\\{[^}]*display:\\s*none`),
-            `${selector} is dropped on the phone layout`);
+    // لوحة الهوية بقت لوجو + بنود + سطر الأمان بس: العنوان والوصف موجودين في الكارت مرة واحدة،
+    // فمفيش نسخة تانية تتخفي على الموبايل ولا نص يتكرر على الديسكتوب.
+    for (const gone of ['.auth-brand-kicker', '.auth-brand-title', '.auth-brand-sub']) {
+        assert.ok(!html.includes(gone), `${gone} must be gone from the markup, not just hidden by CSS`);
+        assert.ok(!login.includes(gone), `${gone} must not leave a dead rule in the sign-in stylesheet`);
     }
     // The privacy strip keeps the app's real text, not the mock's marketing line.
     assert.match(html, /تُعرض بيانات المبنى بعد التحقق من الحساب/);
