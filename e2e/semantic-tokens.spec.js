@@ -688,6 +688,51 @@ const PALETTES = [
             ['.guide-step-number', /#[0-9a-fA-F]{6}/]
         ]
     },
+    {
+        name: 'the report primary-action palette',
+        tokens: {
+            'report-primary-solid': '#0B3FB8',
+            'report-primary-solid-hover': '#09339A',
+            'report-primary-ink': '#fff',
+            'report-primary-shadow': 'rgba(11, 63, 184, .22)'
+        },
+        literals: [{ value: 'rgba(11, 63, 184, .22)', times: 1 }],
+        banned: [],
+        consumers: [],
+        consumerPatterns: [
+            ['.report-action-primary', /background:\s*var\(--report-primary-solid\)/],
+            ['.report-action-primary', /border-color:\s*var\(--report-primary-solid\)/],
+            ['.report-action-primary', /color:\s*var\(--report-primary-ink\)/],
+            ['.report-action-primary', /box-shadow:\s*0 8px 20px var\(--report-primary-shadow\)/],
+            ['.report-action-primary:hover:not(:disabled)', /background:\s*var\(--report-primary-solid-hover\)/],
+            ['.report-action-primary:hover:not(:disabled)', /border-color:\s*var\(--report-primary-solid-hover\)/]
+        ],
+        consumerLiterals: [
+            ['.report-action-primary', /#059669|color:\s*#fff\b|rgba\(5,\s*150,\s*105/],
+            ['.report-action-primary:hover:not(:disabled)', /#10b981/]
+        ]
+    },
+    {
+        name: 'the assistant bubble and send-button inks',
+        tokens: { 'assistant-ink-on-accent-default': '#fff', 'assistant-border-shade': '#000' },
+        literals: [{ value: '#000', times: 1 }, { value: '#06251c', times: 0 }],
+        banned: [],
+        absentSelectors: [
+            '[data-theme="emerald"]', '[data-theme="ocean"]', '[data-theme="sand"]', '[data-theme="turquoise"]'
+        ],
+        absentTokens: ['assistant-ink-on-accent-emerald'],
+        consumers: [],
+        consumerPatterns: [
+            ['.assistant-msg.is-user .assistant-bubble', /color:\s*var\(--assistant-ink-on-accent-default\)/],
+            ['.assistant-msg.is-user .assistant-bubble', /color-mix\(in srgb, var\(--accent-color\) 70%, var\(--assistant-border-shade\)\)/],
+            ['.assistant-send-button', /color:\s*var\(--assistant-ink-on-accent-default\)/],
+            ['.assistant-send-button', /color-mix\(in srgb, var\(--accent-color\) 60%, var\(--assistant-border-shade\)\)/]
+        ],
+        consumerLiterals: [
+            ['.assistant-msg.is-user .assistant-bubble', /color:\s*#fff\b/i],
+            ['.assistant-send-button', /color:\s*#fff\b/i]
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
