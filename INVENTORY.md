@@ -2,7 +2,7 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 18/12 11:40 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
+آخر توليد: 18/12 13:11 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
 
 ## الملخص
 
@@ -13,9 +13,9 @@
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- مفيش PR فحوصاتها شغالة دلوقتي.
+- #1837 test(e2e): قياس ٢٢ حارس للتوكنز الدلالية في المتصفح بدل النصوص: فحوصات شغالة: 9/16 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 21/22 خلصت.
+- فحوصات main نفسه: 33/34 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -46,6 +46,7 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | blocked | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
+| [#1837](https://github.com/manzilsystem/Manzil/pull/1837) | test(e2e): قياس ٢٢ حارس للتوكنز الدلالية في المتصفح بدل النصوص | 2144aa4d | 9/16، فاشل 0، شغال 7 | blocked | فحوصات شغالة: 9/16 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -81,7 +82,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: f1a21101 (18/12 11:26)، فحوصات 21/22 خضر
+- main: f1a21101 (18/12 11:26)، فحوصات 33/34 خضر
 - آخر نشر ناجح على Pages: كوميت f1a21101 (18/12 11:40)
 - Deploy Pages f1a21101: completed/success (18/12 11:26)
 - Deploy Pages 6ba6ec06: completed/success (18/12 10:56)
