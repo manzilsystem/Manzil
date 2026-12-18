@@ -488,6 +488,37 @@ const PALETTES = [
         rawLiterals: [/rgba\(244,\s*63,\s*94,/],
         consumers: []
     },
+    {
+        name: 'the settings card-tone accents',
+        tokens: {
+            'settings-card-sky': '#38a8e0',
+            'settings-card-violet': '#8b7cf6',
+            'settings-card-amber': '#e0a034',
+            'settings-card-rose': '#e06a8b',
+            'settings-card-indigo': '#6477e8'
+        },
+        literals: [
+            { value: '#38a8e0', times: 1 }, { value: '#8b7cf6', times: 1 }, { value: '#e0a034', times: 1 },
+            { value: '#e06a8b', times: 1 }, { value: '#6477e8', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-card[data-tone="sky"]', 'settings-card-sky'],
+            ['#settingsModal .settings-card[data-tone="violet"]', 'settings-card-violet'],
+            ['#settingsModal .settings-card[data-tone="amber"]', 'settings-card-amber'],
+            ['#settingsModal .settings-card[data-tone="rose"]', 'settings-card-rose'],
+            ['#settingsModal .settings-card[data-tone="indigo"]', 'settings-card-indigo']
+        ]
+    },
+    {
+        name: 'the settings danger hover ink',
+        tokens: { 'settings-danger-hover-ink': '#fda4af' },
+        literals: [{ value: '#fda4af', times: 1 }],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-secondary-button.is-danger:hover', 'settings-danger-hover-ink']
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
