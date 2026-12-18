@@ -296,6 +296,28 @@ const PALETTES = [
         consumers: [['.manager-notifications-menu', 'shadow-dropdown']]
     },
     {
+        name: 'the print palette',
+        tokens: {
+            'print-bg': '#fff', 'print-ink': '#111827', 'print-line': '#cbd5e1', 'print-muted': '#475569',
+            'print-success': '#047857', 'print-danger': '#be123c', 'print-info': '#4338ca'
+        },
+        literals: [],
+        banned: [],
+        consumers: [],
+        printConsumers: [
+            ['print-bg', '#fff'], ['print-ink', '#111827'], ['print-line', '#cbd5e1'], ['print-muted', '#475569'],
+            ['print-success', '#047857'], ['print-danger', '#be123c'], ['print-info', '#4338ca']
+        ]
+    },
+    {
+        name: 'the emerald accent ink',
+        tokens: { 'settings-ink-on-accent': '#042d2c' },
+        literals: [{ value: '#042d2c', times: 1 }],
+        banned: [],
+        minUses: { 'settings-ink-on-accent': 5 },
+        consumers: []
+    },
+    {
         name: 'the settings accent family',
         tokens: {
             'settings-accent': '#159e9a',
@@ -332,7 +354,17 @@ for (const palette of PALETTES) {
                     for (const name of names) { const value = rule.style.getPropertyValue(`--${name}`).trim(); if (value) (tokens[name] = tokens[name] || []).push(value); } } };
                 walk(list);
             }
-            return { tokens, text: texts.join('\n'), rules };
+            const printRules = [];
+            for (const sheet of document.styleSheets) {
+                if (!(sheet.href || '').includes('/css/style.css')) continue;
+                let list; try { list = sheet.cssRules; } catch (e) { continue; }
+                for (const rule of list) {
+                    if (!rule.media || !rule.cssRules) continue;
+                    if (!String(rule.conditionText || rule.media.mediaText || '').includes('print')) continue;
+                    for (const inner of rule.cssRules) printRules.push(inner.cssText);
+                }
+            }
+            return { tokens, text: texts.join('\n'), rules, printText: printRules.join('\n') };
         }, Object.keys(palette.tokens));
 
         const problems = [];
@@ -347,6 +379,14 @@ for (const palette of PALETTES) {
         }
         for (const banned of palette.banned) {
             if (banned.test(measured.text)) problems.push(`${banned} must resolve from the token via color-mix`);
+        }
+        for (const [token, minimum] of Object.entries(palette.minUses || {})) {
+            const uses = (measured.text.match(new RegExp(`var\\(--${token}\\)`, 'g')) || []).length;
+            if (uses < minimum) problems.push(`--${token} is used ${uses} times, must be at least ${minimum}`);
+        }
+        for (const [token, literal] of palette.printConsumers || []) {
+            if (!measured.printText.includes(`var(--${token})`)) problems.push(`the print block must consume var(--${token})`);
+            if (measured.printText.includes(literal)) problems.push(`the print block must not keep the raw ${literal} literal`);
         }
         for (const selector of palette.absentSelectors || []) {
             if (measured.rules.some(rule => rule.selector.split(',').map(part => part.trim()).includes(selector))) {
