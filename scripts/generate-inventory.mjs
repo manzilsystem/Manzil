@@ -21,6 +21,16 @@ const LEDGER_FILE = process.env.LEDGER_FILE || '';
 const LEDGER_AS_OF = process.env.LEDGER_AS_OF || '';
 const LEDGER_SNAPSHOT_SHA = process.env.LEDGER_SNAPSHOT_SHA || '';
 const MIGRATIONS_DIR = process.env.MIGRATIONS_DIR || 'supabase/migrations';
+// النسخ الاحتياطية عايشة في ريبو تاني. الـworkflow ما عندوش توكن عليه، فالسكشن
+// بيتقرا لما يتوفر BACKUPS_TOKEN (نسخة خاصة)، وبيتكتب «مش متاح» مع السبب لو مفيش.
+const BACKUPS_REPO = process.env.BACKUPS_REPO || 'manzilsystem/manzil_backups';
+const BACKUPS_TOKEN = process.env.BACKUPS_TOKEN || '';
+// حالة الإنتاج ما بتتنشرش في الريبو العام. السكشن بيتكتب بس لما PRIVATE_STATE=1
+// وتكون بيانات مشروع Supabase موجودة، والنسخة اللي الـworkflow بيعملها ما بتحطش
+// المتغيرات دي أصلًا، فبتفضل «مش متاح» مع السبب.
+const PRIVATE_STATE = process.env.PRIVATE_STATE === '1';
+const SUPABASE_REF = process.env.SUPABASE_PROJECT_REF || '';
+const SUPABASE_TOKEN = process.env.SUPABASE_ACCESS_TOKEN || '';
 const OUT = process.argv[2] || 'INVENTORY.md';
 const TZ = 'Africa/Cairo';
 const API = 'https://api.github.com';
@@ -172,8 +182,67 @@ function readMigrations() {
     };
 }
 
+async function readBackups() {
+    const token = BACKUPS_TOKEN;
+    const res = await fetch(`${API}/repos/${BACKUPS_REPO}/releases?per_page=5`, {
+        headers: {
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+    });
+    if (!res.ok) {
+        throw new Error(token
+            ? `HTTP ${res.status} على ${BACKUPS_REPO} (التوكن مش مقروء عليه)`
+            : `الريبو ${BACKUPS_REPO} خاص ومفيش توكن مقروء عليه في النسخة العامة`);
+    }
+    const releases = await res.json();
+    return releases
+        .filter(r => !r.draft && r.tag_name)
+        .map(r => ({
+            tag: r.tag_name,
+            id: r.id,
+            published: r.published_at || r.created_at,
+            assets: (r.assets || []).map(a => ({ name: a.name, size: a.size })),
+            hasQaNote: /QA/.test(r.body || ''),
+        }));
+}
+
+async function readProductionState() {
+    if (!PRIVATE_STATE) throw new Error('حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)');
+    if (!SUPABASE_REF || !SUPABASE_TOKEN) throw new Error('محتاج SUPABASE_PROJECT_REF و SUPABASE_ACCESS_TOKEN');
+    const query = [
+        "select 'buildings' as t, count(*)::int as n from buildings",
+        "union all select 'profiles', count(*)::int from profiles",
+        "union all select 'auth_users', count(*)::int from auth.users",
+        "union all select 'building_members', count(*)::int from building_members",
+        "union all select 'income', count(*)::int from income",
+        "union all select 'residents', count(*)::int from residents",
+        "union all select 'resident_adjustments', count(*)::int from resident_adjustments",
+        "union all select 'notifications', count(*)::int from notifications",
+    ].join(' ');
+    const res = await fetch(`https://api.supabase.com/v1/projects/${SUPABASE_REF}/database/query`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SUPABASE_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+    });
+    const body = await res.text();
+    if (!res.ok) throw new Error(`HTTP ${res.status} على استعلام الإنتاج: ${body.slice(0, 120)}`);
+    const rows = JSON.parse(body);
+    const counts = {};
+    for (const row of rows) counts[row.t] = row.n;
+    // أسماء المباني جزء من الحالة الخاصة: بتظهر في النسخة الخاصة بس.
+    const namesRes = await fetch(`https://api.supabase.com/v1/projects/${SUPABASE_REF}/database/query`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SUPABASE_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: 'select id, name from buildings order by created_at' }),
+    });
+    const names = namesRes.ok ? JSON.parse(await namesRes.text()) : null;
+    return { counts, names, at: new Date() };
+}
+
 const generatedAt = new Date();
-const [merged, open, mainHead, mainChecks, deploy, site, migrations] = await Promise.all([
+const [merged, open, mainHead, mainChecks, deploy, site, migrations, backups, production] = await Promise.all([
     attempt(readMerged),
     attempt(readOpen),
     attempt(() => gh(`/repos/${REPO}/commits/main`)),
@@ -181,6 +250,8 @@ const [merged, open, mainHead, mainChecks, deploy, site, migrations] = await Pro
     attempt(readDeploy),
     attempt(readSite),
     attempt(async () => readMigrations()),
+    attempt(readBackups),
+    attempt(readProductionState),
 ]);
 
 const lines = [];
@@ -190,7 +261,7 @@ const na = (name, source) => `- ${name}: ${NA} (${source.error})`;
 // ---------- header ----------
 push('# جرد منزل (بيتولد أوتوماتيك)', '');
 push('الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.', '');
-push(`آخر توليد: ${fmt(generatedAt)} (توقيت القاهرة) | الريبو: ${REPO}`, '');
+push(`آخر توليد: ${fmt(generatedAt)} (توقيت القاهرة) | الريبو: ${REPO} | ${PRIVATE_STATE ? 'نسخة خاصة (مش للنشر)' : 'النسخة العامة'}`, '');
 
 // ---------- summary ----------
 const buckets = { running: [], stopped: [], next: [] };
@@ -286,6 +357,32 @@ if (migrations.value) {
     push(`- ملفات مش مطبقة: ${m.pending.length ? m.pending.join('، ') : 'مفيش'}`);
     push(`- نسخ على الإنتاج بلا ملف على main: ${m.missingLocally.length ? m.missingLocally.join('، ') : 'مفيش'}`);
 } else push(na('الميجريشنز', migrations));
+
+push('', '### النسخ الاحتياطية', `المصدر: GET /repos/${BACKUPS_REPO}/releases (ريبو خاص، بيتقرا بتوكن النسخة الخاصة)`, '');
+if (backups.value && backups.value.length) {
+    const list = backups.value;
+    const newest = list[0];
+    push('| النسخة | وقت النشر | حجم الملف | سطر تدقيق QA |', '|---|---|---|---|');
+    for (const b of list) {
+        const dump = b.assets.find(a => a.name.endsWith('.dump'));
+        push(`| ${cell(b.tag)} | ${fmt(b.published)} | ${dump ? `${dump.size} بايت` : NA} | ${b.hasQaNote ? 'مكتوب' : 'مفيش'} |`);
+    }
+    const ageHours = Math.floor((generatedAt - new Date(newest.published)) / 3600000);
+    push('', `- أحدث نسخة: ${cell(newest.tag)}، عمرها ${ageHours} ساعة${ageHours > 6 ? ' (أقدم من ٦ ساعات: محتاجة تشغيل يدوي)' : ''}`);
+} else push(na('النسخ الاحتياطية', backups));
+
+if (PRIVATE_STATE) {
+    push('', '## حالة الإنتاج (نسخة خاصة، مش للنشر)', 'المصدر: استعلام قراءة على قاعدة الإنتاج (أعداد وأسماء مباني بس، مفيش بيانات شخصية).', '');
+    if (production.value) {
+        const c = production.value.counts;
+        push('| الجدول | العدد |', '|---|---|');
+        for (const [k, v] of Object.entries(c)) push(`| ${k} | ${v} |`);
+        if (production.value.names) {
+            push('', 'المباني:');
+            for (const b of production.value.names) push(`- ${cell(b.name)} (${short(b.id)})`);
+        }
+    } else push(na('حالة الإنتاج', production));
+}
 
 fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
 fs.writeFileSync(OUT, `${lines.join('\n')}\n`);
