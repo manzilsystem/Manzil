@@ -788,6 +788,29 @@ const PALETTES = [
             ['#pinLockModal .auth-shell', /background-image:\s*url\(["']?\.\.\/icons\/auth-bg-dark\.webp["']?\)/]
         ]
     },
+    {
+        name: 'the light settings surface palette',
+        tokens: {
+            'settings-light-shell': '#f7fbfa',
+            'settings-light-sidebar': '#f3f9f8',
+            'settings-light-surface': '#ffffff',
+            'settings-light-line': '#dfe9e8',
+            'settings-light-ink': '#0e3a44',
+            'settings-light-shadow': 'rgba(15, 55, 65, .05)'
+        },
+        literals: [],
+        banned: [],
+        rawRegion: {
+            start: '/* ---------- Light theme polish ---------- */',
+            end: '/* ---------- Responsive ---------- */',
+            ban: [/#[0-9a-f]{3,8}\b/i, /rgba?\(/],
+            require: [
+                'settings-light-shell', 'settings-light-sidebar', 'settings-light-surface',
+                'settings-light-line', 'settings-light-ink', 'settings-light-shadow'
+            ]
+        },
+        consumers: []
+    },
 ];
 
 for (const palette of PALETTES) {
@@ -847,6 +870,19 @@ for (const palette of PALETTES) {
         for (const pattern of palette.rawLiterals || []) {
             const bareSource = measured.rawText.replace(/--[\w-]+\s*:[^;]*;?/g, '');
             if (pattern.test(bareSource)) problems.push(`${pattern} must not appear outside its token definition`);
+        }
+        if (palette.rawRegion) {
+            const { start: from, end: to, ban = [], require: required = [] } = palette.rawRegion;
+            const fromAt = measured.rawText.indexOf(from);
+            const toAt = measured.rawText.indexOf(to);
+            if (fromAt === -1 || toAt <= fromAt) problems.push(`the "${from}" section must exist`);
+            else {
+                // شيل تعريفات الخصائص المخصصة الأول، زي ما الحارس النصي كان بيعمل،
+                // عشان اللون مسموح يفضل جوّه تعريف التوكن بس.
+                const region = measured.rawText.slice(fromAt + from.length, toAt).replace(/--[\w-]+\s*:[^;]*;?/g, '');
+                for (const pattern of ban) if (pattern.test(region)) problems.push(`${pattern} must not appear in the "${from}" section`);
+                for (const name of required) if (!region.includes(`var(--${name})`)) problems.push(`the "${from}" section must consume var(--${name})`);
+            }
         }
         for (const selector of palette.singleRules || []) {
             // الحارس النصي كان بيعدّ التصريح على مستوى الملف، فقواعد جوه @media مش بتتحسب.
