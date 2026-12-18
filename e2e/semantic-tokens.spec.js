@@ -255,6 +255,47 @@ const PALETTES = [
         ]
     },
     {
+        name: 'the theme accents',
+        tokens: {
+            'theme-accent-dark': 'var(--c-primary)',
+            'theme-accent-light': 'var(--c-primary)',
+            'theme-accent-ocean': 'var(--c-primary)',
+            'theme-accent-amber': 'var(--c-primary)',
+            'theme-accent-turquoise': 'var(--c-primary)'
+        },
+        literals: [],
+        banned: [],
+        absentSelectors: [
+            '[data-theme="emerald"]', '[data-theme="ocean"]', '[data-theme="sand"]', '[data-theme="turquoise"]',
+            '#settingsModal .theme-preview-emerald', '#settingsModal .theme-preview-ocean',
+            '#settingsModal .theme-preview-sand', '#settingsModal .theme-preview-turquoise',
+            '.owner-theme-swatch.theme-preview-emerald', '.owner-theme-swatch.theme-preview-ocean',
+            '.owner-theme-swatch.theme-preview-sand', '.owner-theme-swatch.theme-preview-turquoise'
+        ],
+        consumers: [
+            ['[data-theme="dark"]', 'theme-accent-dark'],
+            ['[data-theme="light"]', 'theme-accent-light'],
+            ['#settingsModal .theme-preview-dark', 'theme-accent-dark'],
+            ['#settingsModal .theme-preview-light', 'theme-accent-light']
+        ]
+    },
+    {
+        name: 'the assistant accent ink',
+        tokens: { 'assistant-ink-on-accent': '#241a10' },
+        literals: [{ value: '#241a10', times: 1 }],
+        banned: [],
+        absentSelectors: ['[data-theme="emerald"]', '[data-theme="ocean"]', '[data-theme="sand"]', '[data-theme="turquoise"]'],
+        forbiddenUsage: [/color:\s*var\(--assistant-ink-on-accent\)/],
+        consumers: []
+    },
+    {
+        name: 'the dropdown shadow',
+        tokens: { 'shadow-dropdown': '0 18px 40px rgba(2, 6, 23, .34)' },
+        literals: [],
+        banned: [],
+        consumers: [['.manager-notifications-menu', 'shadow-dropdown']]
+    },
+    {
         name: 'the settings accent family',
         tokens: {
             'settings-accent': '#159e9a',
@@ -306,6 +347,14 @@ for (const palette of PALETTES) {
         }
         for (const banned of palette.banned) {
             if (banned.test(measured.text)) problems.push(`${banned} must resolve from the token via color-mix`);
+        }
+        for (const selector of palette.absentSelectors || []) {
+            if (measured.rules.some(rule => rule.selector.split(',').map(part => part.trim()).includes(selector))) {
+                problems.push(`${selector}: the retired rule must not exist`);
+            }
+        }
+        for (const pattern of palette.forbiddenUsage || []) {
+            if (pattern.test(measured.text)) problems.push(`${pattern} must not appear in any rule`);
         }
         for (const [selector, token] of palette.consumers) {
             const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
