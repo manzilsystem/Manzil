@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 18/12 14:34 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
+آخر توليد: 18/12 14:36 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1588 PR مدموجة على main كلها، منها 19 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1837 test(e2e): قياس ٢٣ حارس للتوكنز الدلالية في المتصفح بدل النصوص (18/12 14:13).
-- الموقع بيقدم النسخة 1.4.2 (manzil-81f6cb2a0e) من الكوميت f1a21101 وآخر main هو bdfec078، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-81f6cb2a0e) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على bdfec078 (بيتنفذ من 18/12 14:13).
-- فحوصات main نفسه: 21/23 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 23/24 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,7 +29,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (bdfec078) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -82,9 +81,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: bdfec078 (18/12 14:13)، فحوصات 21/23 خضر
-- آخر نشر ناجح على Pages: كوميت f1a21101 (18/12 11:40)
-- Deploy Pages bdfec078: in_progress (18/12 14:13)
+- main: bdfec078 (18/12 14:13)، فحوصات 23/24 خضر
+- آخر نشر ناجح على Pages: كوميت bdfec078 (18/12 14:36)
+- Deploy Pages bdfec078: completed/success (18/12 14:13)
 - Deploy Pages f1a21101: completed/success (18/12 11:26)
 - Deploy Pages 6ba6ec06: completed/success (18/12 10:56)
 - Deploy Pages 817ce045: completed/success (17/12 21:46)
