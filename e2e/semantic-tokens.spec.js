@@ -519,6 +519,15 @@ const PALETTES = [
             ['#settingsModal .settings-secondary-button.is-danger:hover', 'settings-danger-hover-ink']
         ]
     },
+    {
+        name: 'the settings WhatsApp dot',
+        tokens: { 'settings-whatsapp': '#25d366', 'settings-whatsapp-veil-14': 'rgba(37, 211, 102, .14)' },
+        literals: [],
+        banned: [],
+        minUses: { 'settings-whatsapp': 1, 'settings-whatsapp-veil-14': 1 },
+        rawLiterals: [/#25d366|rgba\(37,\s*211,\s*102,/],
+        consumers: []
+    },
 ];
 
 for (const palette of PALETTES) {
