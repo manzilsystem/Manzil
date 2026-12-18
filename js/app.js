@@ -1,6 +1,7 @@
 // @ts-check
 // بوّابة واحدة لشاشات المدير. الشريط السفلي (switchTab) والبحث العام بيسألوا نفس السؤال،
 // عشان مايبقاش فيه قايمة صلاحيات تانية في مكان تاني تتناقض معاها بعدين.
+// release-probe: update-bar experiment 2026-12-18 (هيتشال بـrevert بعد التجربة)
 function canUseManagerScreens() {
     return typeof currentUserRole !== 'undefined' && currentUserRole === 'manager';
 }
