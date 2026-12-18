@@ -1055,20 +1055,6 @@ test('the assistant bubble and send-button inks resolve from canonical tokens', 
         '#06251c must be gone with the retired emerald palette');
 });
 
-test('the report primary action keeps AA contrast for its white label, resting and on hover', () => {
-    const css = read('css/style.css');
-    const lum = hex => {
-        const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-            .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const ratio = hex => 1.05 / (lum(hex) + 0.05);
-    for (const name of ['--report-primary-solid', '--report-primary-solid-hover']) {
-        const hex = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6});`))[1];
-        assert.ok(ratio(hex) >= 4.5, `${name} ${hex} must give the white label at least 4.5:1 (got ${ratio(hex).toFixed(2)})`);
-    }
-});
-
 test('the report primary-action palette resolves from canonical tokens', () => {
     // Part 58: the "primary" report button (.report-action-primary and its hover)
     // resolves from the canonical report primary palette declared once in :root.

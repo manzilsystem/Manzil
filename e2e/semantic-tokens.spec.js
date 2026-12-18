@@ -315,3 +315,63 @@ for (const palette of PALETTES) {
         expect(problems, problems.join('\n')).toEqual([]);
     });
 }
+
+test('the report primary action keeps AA contrast for its white label, resting and on hover', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    await page.evaluate(() => {
+        window.currentUserRole = 'manager';
+        document.body.classList.remove('session-locked', 'modal-open', 'owner-mode');
+        document.getElementById('pinLockModal').classList.add('hidden');
+        state.buildingName = 'عمارة الاختبار';
+        state.residents = [{ id: 'r1', name: 'أحمد', apartmentNumber: '3', monthlyAmount: 100, createdAt: '2024-01-01T00:00:00.000Z' }];
+        if (typeof renderAll === 'function') renderAll();
+        switchTab('reports');
+    });
+    await page.waitForFunction(() => window.__manzilReportsReady === true, undefined, { timeout: 30_000 }).catch(() => {});
+    await page.evaluate(() => {
+        const nav = document.querySelector('[data-report-nav="apartments"]');
+        if (nav) nav.click();
+    });
+    await page.waitForTimeout(1200);
+
+    const measure = theme => page.evaluate(theme => {
+        document.documentElement.setAttribute('data-theme', theme);
+        const button = document.querySelector('.report-action-primary');
+        if (!button) return null;
+        const parse = value => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const luminance = rgb => {
+            const [r, g, b] = rgb.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a, b) => {
+            const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+            return (light + 0.05) / (dark + 0.05);
+        };
+        const resting = getComputedStyle(button);
+        const ink = parse(resting.color);
+        const background = parse(resting.backgroundColor);
+        let hoverBackground = null;
+        for (const sheet of document.styleSheets) {
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText || !rule.selectorText.includes('.report-action-primary')) continue;
+                const value = rule.style.getPropertyValue('background-color') || rule.style.getPropertyValue('background');
+                if (rule.selectorText.includes('hover') && value) hoverBackground = value.trim(); } };
+            walk(list);
+        }
+        const probe = document.createElement('button');
+        button.parentElement.appendChild(probe);
+        probe.style.backgroundColor = hoverBackground || '';
+        const hover = parse(getComputedStyle(probe).backgroundColor);
+        probe.remove();
+        return { theme, resting: ratio(background, ink), hover: hover.length === 3 ? ratio(hover, ink) : null, hoverBackground };
+    }, theme);
+
+    for (const theme of ['dark', 'light']) {
+        const result = await measure(theme);
+        expect(result, `a primary report action must be on screen (${theme})`).not.toBeNull();
+        expect(result.resting, `resting contrast in ${theme} is ${result.resting && result.resting.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        if (result.hover !== null) {
+            expect(result.hover, `hover contrast in ${theme} is ${result.hover.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        }
+    }
+});
