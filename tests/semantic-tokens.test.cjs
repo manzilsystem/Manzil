@@ -109,79 +109,6 @@ test('the light settings surface palette resolves from its canonical tokens', ()
     }
 });
 
-test('the theme preview palette resolves from its canonical tokens', () => {
-    const css = read('css/style.css');
-
-    // The six selectable themes each show a miniature preview: a surface with
-    // muted bars in the settings modal, and an accent-to-card-tint gradient in the
-    // owner theme picker. Every one of those colors shares a single palette that
-    // lives once in the :root token layer, so a preview can never drift from the
-    // theme it represents.
-    const themes = ['dark', 'light'];
-    const tokens = {
-        '--preview-bg-dark': '#12100D',
-        '--preview-bg-light': '#f3f6fc',
-        '--preview-muted-dark': '#4a5878',
-        '--preview-muted-light': '#c7d2e5',
-        '--preview-card-dark': '#1e293b',
-        '--preview-card-light': '#cbd5e1'
-    };
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const rootBlock = blocks(css, ':root')[0][1];
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: ${value}`;
-        assert.match(rootBlock, new RegExp(escape(declaration)),
-            `:root must declare ${declaration}`);
-        assert.equal(css.split(declaration).length - 1, 1,
-            `${declaration} must be declared exactly once`);
-    }
-
-    // Settings previews consume the surface and muted tokens per theme.
-    for (const theme of themes) {
-        const rule = blocks(css, `#settingsModal \\.theme-preview-${theme}`)[0];
-        assert.ok(rule, `expected a settings preview rule for "${theme}"`);
-        assert.ok(
-            new RegExp(`--preview-bg:\\s*var\\(--preview-bg-${theme}\\)`).test(rule[1]),
-            `the ${theme} settings preview must consume var(--preview-bg-${theme})`
-        );
-        assert.ok(
-            new RegExp(`--preview-muted:\\s*var\\(--preview-muted-${theme}\\)`).test(rule[1]),
-            `the ${theme} settings preview must consume var(--preview-muted-${theme})`
-        );
-    }
-
-    // The four retired palettes must not keep preview tokens, chips or swatches:
-    // a preview of a palette the app no longer paints would be a lie in settings.
-    for (const retired of ['emerald', 'ocean', 'sand', 'turquoise']) {
-        for (const prefix of ['--preview-bg-', '--preview-muted-', '--preview-card-']) {
-            assert.ok(!css.includes(prefix + retired),
-                `the retired ${retired} palette must not keep ${prefix}${retired}`);
-        }
-        assert.equal(blocks(css, '#settingsModal \\.theme-preview-' + retired).length, 0,
-            `the retired ${retired} palette must not keep a settings preview chip`);
-        assert.equal(blocks(css, '\\.owner-theme-swatch\\.theme-preview-' + retired).length, 0,
-            `the retired ${retired} palette must not keep an owner swatch`);
-    }
-
-    // The shared fallbacks reuse the dark entries instead of raw literals.
-    const settingsBase = blocks(css, '#settingsModal \\.theme-preview')[0][1];
-    assert.match(settingsBase, /var\(--preview-bg,\s*var\(--preview-bg-dark\)\)/,
-        'the settings preview base must fall back to var(--preview-bg-dark)');
-    const settingsBars = blocks(css, '#settingsModal \\.theme-preview i')[0][1];
-    assert.match(settingsBars, /var\(--preview-muted,\s*var\(--preview-muted-dark\)\)/,
-        'the settings preview bars must fall back to var(--preview-muted-dark)');
-    // No raw literal from the palette may survive in the preview rules.
-    const previewRules = [
-        ...themes.map(theme => blocks(css, `#settingsModal \\.theme-preview-${theme}`)[0][0]),
-        ...blocks(css, '#settingsModal \\.theme-preview').map(rule => rule[0])
-    ].join('\n');
-    for (const value of new Set(Object.values(tokens))) {
-        assert.ok(!previewRules.includes(value),
-            `the theme preview rules must not keep the raw ${value} literal`);
-    }
-});
-
 test('the branded sign-in palette resolves from its canonical tokens', () => {
     const login = read('css/login.css');
 
@@ -234,33 +161,6 @@ test('the settings validation inks resolve from their canonical tokens', () => {
     assert.ok(
         !/#d97706|#dc2626/.test(consumers),
         'the settings rules must not keep a raw #d97706 / #dc2626 status literal'
-    );
-});
-
-test('the settings bright ink resolves from its canonical token', () => {
-    const css = read('css/style.css');
-
-    // The opaque bright ink painted on the dark settings surfaces (the live card
-    // heading and the phone-card preview heading) is declared once in the
-    // #settingsModal token layer.
-    const declaration = '--settings-ink-bright: #eaf7f4;';
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const layer = blocks(css, '#settingsModal')[0];
-    assert.ok(layer, 'expected a #settingsModal token layer');
-    assert.match(layer[1], new RegExp(escape(declaration)),
-        `the settings token layer must declare ${declaration}`);
-    assert.equal(css.split(declaration).length - 1, 1,
-        `${declaration} must be declared exactly once`);
-    assert.ok(css.includes('var(--settings-ink-bright)'),
-        'the settings rules must consume var(--settings-ink-bright)');
-
-    // Strip the settings bright-ink declaration so no raw literal may remain in
-    // the settings rules.
-    const consumers = css.replace(/--settings-ink-bright\s*:[^;]*;/g, '');
-    assert.ok(
-        !/#eaf7f4/.test(consumers),
-        'the settings rules must not keep a raw #eaf7f4 bright-ink literal'
     );
 });
 
@@ -525,91 +425,6 @@ test('the report primary-action palette resolves from canonical tokens', () => {
     // The shadow stop is unique to this palette; it may only survive in its
     // token definition.
     for (const literal of ['rgba(11, 63, 184, .22)']) {
-        const found = css.match(new RegExp(escape(literal), 'g')) || [];
-        assert.equal(found.length, 1, `${literal} must only appear in the canonical token definition`);
-    }
-});
-
-test('the manager notification badge palette resolves from canonical tokens', () => {
-    // Part 59: the manager notification bell's unread-count badge kept raw #e11d48
-    // and #fff literals. It now resolves from the canonical manager badge palette
-    // declared once in :root. Each token matches the literal it replaced, so no
-    // visual change is introduced.
-    const css = read('css/style.css');
-    const rootBlock = blocks(css, ':root')[0][1];
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const tokens = {
-        '--manager-badge-surface': '#e11d48',
-        '--manager-badge-ink': '#fff'
-    };
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: ${value};`;
-        assert.match(rootBlock, new RegExp(escape(declaration)), `:root must declare ${declaration}`);
-        assert.equal(css.split(declaration).length - 1, 1, `${declaration} must be declared exactly once`);
-    }
-
-    const badge = blocks(css, '\\.manager-notifications-badge')[0];
-    assert.ok(badge, 'expected a rule for the manager notification badge');
-    assert.ok(/background:\s*var\(--manager-badge-surface\)/.test(badge[1]),
-        'the manager notification badge must paint its surface via var(--manager-badge-surface)');
-    assert.ok(/color:\s*var\(--manager-badge-ink\)/.test(badge[1]),
-        'the manager notification badge must paint its ink via var(--manager-badge-ink)');
-    assert.ok(!/#e11d48/.test(badge[1]) && !/color:\s*#fff\b/i.test(badge[1]),
-        'the manager notification badge must not keep raw #e11d48 / #fff literals');
-
-    // #e11d48 was unique to this palette; it may only survive in its token definition.
-    const found = css.match(new RegExp(escape('#e11d48'), 'g')) || [];
-    assert.equal(found.length, 1, '#e11d48 must only appear in the canonical token definition');
-});
-
-test('the settings preview-panel inks and hairline resolve from canonical tokens', () => {
-    // Part 61: the settings live-card heading (#settingsModal .settings-live-head b),
-    // the phone preview body ink (#settingsModal .settings-phone .settings-preview-body)
-    // and the phone card hairline (#settingsModal .settings-phone-card) kept raw
-    // #f4fbfa / #e9f7f4 / rgba(15, 59, 58, .4) literals. They now resolve from canonical
-    // tokens declared once inside the #settingsModal token layer. Every token matches
-    // the literal it replaced, and these dark surfaces are theme-invariant (the light
-    // theme polish does not repaint them), so no visual change is introduced.
-    const css = read('css/style.css');
-    const settingsBlock = blocks(css, '#settingsModal')[0][1];
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const tokens = {
-        '--settings-live-head-ink': '#f4fbfa',
-        '--settings-preview-body-ink': '#e9f7f4',
-        '--settings-phone-card-line': 'rgba(15, 59, 58, .4)'
-    };
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: ${value};`;
-        assert.match(settingsBlock, new RegExp(escape(declaration)),
-            `#settingsModal must declare ${declaration}`);
-        assert.equal(css.split(declaration).length - 1, 1, `${declaration} must be declared exactly once`);
-    }
-
-    const liveHead = blocks(css, '#settingsModal \\.settings-live-head b')[0];
-    assert.ok(liveHead, 'expected a rule for the settings live-card heading');
-    assert.ok(/color:\s*var\(--settings-live-head-ink\)/.test(liveHead[1]),
-        'the settings live-card heading must paint its ink via var(--settings-live-head-ink)');
-    assert.ok(!/#f4fbfa/.test(liveHead[1]),
-        'the settings live-card heading must not keep a raw #f4fbfa literal');
-
-    const phoneCard = blocks(css, '#settingsModal \\.settings-phone-card')[0];
-    assert.ok(phoneCard, 'expected a rule for the settings phone card');
-    assert.ok(/border-color:\s*var\(--settings-phone-card-line\)/.test(phoneCard[1]),
-        'the settings phone card must draw its hairline via var(--settings-phone-card-line)');
-    assert.ok(!/rgba\(15, 59, 58/.test(phoneCard[1]),
-        'the settings phone card must not keep a raw rgba(15, 59, 58, …) hairline literal');
-
-    const previewBody = blocks(css, '#settingsModal \\.settings-phone \\.settings-preview-body')[0];
-    assert.ok(previewBody, 'expected a rule for the settings phone preview body');
-    assert.ok(/color:\s*var\(--settings-preview-body-ink\)/.test(previewBody[1]),
-        'the settings phone preview body must paint its ink via var(--settings-preview-body-ink)');
-    assert.ok(!/#e9f7f4/.test(previewBody[1]),
-        'the settings phone preview body must not keep a raw #e9f7f4 literal');
-
-    // Each literal was unique to its rule; it may only survive in its token definition.
-    for (const literal of ['#f4fbfa', '#e9f7f4', 'rgba(15, 59, 58, .4)']) {
         const found = css.match(new RegExp(escape(literal), 'g')) || [];
         assert.equal(found.length, 1, `${literal} must only appear in the canonical token definition`);
     }

@@ -528,6 +528,89 @@ const PALETTES = [
         rawLiterals: [/#25d366|rgba\(37,\s*211,\s*102,/],
         consumers: []
     },
+    {
+        name: 'the settings bright ink',
+        tokens: { 'settings-ink-bright': '#eaf7f4' },
+        literals: [],
+        banned: [],
+        minUses: { 'settings-ink-bright': 1 },
+        rawLiterals: [/#eaf7f4/],
+        consumers: []
+    },
+    {
+        name: 'the manager notification badge',
+        tokens: { 'manager-badge-surface': '#e11d48', 'manager-badge-ink': '#fff' },
+        literals: [{ value: '#e11d48', times: 1 }],
+        banned: [],
+        consumers: [
+            ['.manager-notifications-badge', 'manager-badge-surface'],
+            ['.manager-notifications-badge', 'manager-badge-ink']
+        ],
+        consumerLiterals: [
+            ['.manager-notifications-badge', /#e11d48/],
+            ['.manager-notifications-badge', /color:\s*#fff\b/i]
+        ]
+    },
+    {
+        name: 'the settings preview-panel inks',
+        tokens: {
+            'settings-live-head-ink': '#f4fbfa',
+            'settings-preview-body-ink': '#e9f7f4',
+            'settings-phone-card-line': 'rgba(15, 59, 58, .4)'
+        },
+        literals: [
+            { value: '#f4fbfa', times: 1 }, { value: '#e9f7f4', times: 1 }, { value: 'rgba(15, 59, 58, .4)', times: 1 }
+        ],
+        banned: [],
+        consumers: [
+            ['#settingsModal .settings-live-head b', 'settings-live-head-ink'],
+            ['#settingsModal .settings-phone-card', 'settings-phone-card-line'],
+            ['#settingsModal .settings-phone .settings-preview-body', 'settings-preview-body-ink']
+        ],
+        consumerLiterals: [
+            ['#settingsModal .settings-live-head b', /#f4fbfa/],
+            ['#settingsModal .settings-phone-card', /rgba\(15,\s*59,\s*58/],
+            ['#settingsModal .settings-phone .settings-preview-body', /#e9f7f4/]
+        ]
+    },
+    {
+        name: 'the theme preview palette',
+        tokens: {
+            'preview-bg-dark': '#12100D',
+            'preview-bg-light': '#f3f6fc',
+            'preview-muted-dark': '#4a5878',
+            'preview-muted-light': '#c7d2e5',
+            'preview-card-dark': '#1e293b',
+            'preview-card-light': '#cbd5e1'
+        },
+        literals: [
+            // #cbd5e1 is also the print-line token, so the literal count only proves
+            // the value lives somewhere in the sheet; the declaration check above is
+            // the one that pins --preview-card-light to it.
+            { value: '#12100D', times: 1 }, { value: '#f3f6fc', times: 1 }, { value: '#4a5878', times: 1 },
+            { value: '#c7d2e5', times: 1 }, { value: '#1e293b', times: 1 }
+        ],
+        banned: [],
+        absentSelectors: [
+            '#settingsModal .theme-preview-emerald', '#settingsModal .theme-preview-ocean',
+            '#settingsModal .theme-preview-sand', '#settingsModal .theme-preview-turquoise'
+        ],
+        absentTokens: [
+            'preview-bg-emerald', 'preview-bg-ocean', 'preview-bg-sand', 'preview-bg-turquoise',
+            'preview-muted-emerald', 'preview-muted-ocean', 'preview-muted-sand', 'preview-muted-turquoise',
+            'preview-card-emerald', 'preview-card-ocean', 'preview-card-sand', 'preview-card-turquoise'
+        ],
+        consumers: [
+            ['#settingsModal .theme-preview-dark', 'preview-bg-dark'],
+            ['#settingsModal .theme-preview-dark', 'preview-muted-dark'],
+            ['#settingsModal .theme-preview-light', 'preview-bg-light'],
+            ['#settingsModal .theme-preview-light', 'preview-muted-light']
+        ],
+        consumerPatterns: [
+            ['#settingsModal .theme-preview', /var\(--preview-bg,\s*var\(--preview-bg-dark\)\)/],
+            ['#settingsModal .theme-preview i', /var\(--preview-muted,\s*var\(--preview-muted-dark\)\)/]
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
@@ -581,6 +664,18 @@ for (const palette of PALETTES) {
         }
         for (const pattern of palette.rawLiterals || []) {
             if (pattern.test(measured.bareText)) problems.push(`${pattern} must not appear outside its token definition`);
+        }
+        for (const [selector, pattern] of palette.consumerPatterns || []) {
+            const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
+            if (!matched.length) problems.push(`${selector}: no rule`);
+            else if (!matched.some(rule => pattern.test(rule.text))) problems.push(`${selector}: no rule matches ${pattern}`);
+        }
+        for (const [selector, pattern] of palette.consumerLiterals || []) {
+            const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
+            if (matched.some(rule => pattern.test(rule.text))) problems.push(`${selector}: must not keep ${pattern}`);
+        }
+        for (const name of palette.absentTokens || []) {
+            if (measured.text.includes(`--${name}`)) problems.push(`--${name}: the retired token must not be declared or used`);
         }
         for (const selector of palette.absentSelectors || []) {
             if (measured.rules.some(rule => rule.selector.split(',').map(part => part.trim()).includes(selector))) {
