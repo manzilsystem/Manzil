@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 18/12 22:32 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
+آخر توليد: 18/12 22:33 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1595 PR مدموجة على main كلها، منها 10 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1847 test(e2e): قياس الألوان الخام من الورقة المحمّلة + ٤ حراس جداد (style + login + settings) (18/12 22:20).
-- الموقع بيقدم النسخة 1.4.2 (manzil-3b6882f864) من الكوميت eaad62be وآخر main هو f84acb29، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-3b6882f864) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على f84acb29 (بيتنفذ من 18/12 22:20).
-- فحوصات main نفسه: 19/21 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 21/22 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,7 +29,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (f84acb29) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -82,9 +81,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: f84acb29 (18/12 22:20)، فحوصات 19/21 خضر
-- آخر نشر ناجح على Pages: كوميت eaad62be (18/12 19:16)
-- Deploy Pages f84acb29: in_progress (18/12 22:20)
+- main: f84acb29 (18/12 22:20)، فحوصات 21/22 خضر
+- آخر نشر ناجح على Pages: كوميت f84acb29 (18/12 22:33)
+- Deploy Pages f84acb29: completed/success (18/12 22:20)
 - Deploy Pages eaad62be: completed/success (18/12 19:01)
 - Deploy Pages f0ab741a: completed/success (18/12 17:37)
 - Deploy Pages 3953fa8b: completed/success (18/12 17:08)
