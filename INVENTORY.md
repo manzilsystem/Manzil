@@ -15,7 +15,7 @@
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
 - نشر شغال: Deploy Pages على 1ea409b3 (بيتنفذ من 18/12 15:13).
-- فحوصات main نفسه: 21/24 خلصت.
+- فحوصات main نفسه: 23/26 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -83,7 +83,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 1ea409b3 (18/12 15:13)، فحوصات 21/24 خضر
+- main: 1ea409b3 (18/12 15:13)، فحوصات 23/26 خضر
 - آخر نشر ناجح على Pages: كوميت cb4c325f (18/12 15:27)
 - Deploy Pages 1ea409b3: in_progress (18/12 15:13)
 - Deploy Pages 6bfbc5c3: completed/cancelled (18/12 15:13)
