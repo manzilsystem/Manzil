@@ -2,20 +2,21 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 18/12 14:36 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
+آخر توليد: 18/12 15:09 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
 
 ## الملخص
 
 **إيه اللي خلص**
-- 1588 PR مدموجة على main كلها، منها 19 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
+- 1588 PR مدموجة على main كلها، منها 16 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1837 test(e2e): قياس ٢٣ حارس للتوكنز الدلالية في المتصفح بدل النصوص (18/12 14:13).
 - الموقع بيقدم النسخة 1.4.2 (manzil-81f6cb2a0e) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
-- مفيش PR فحوصاتها شغالة دلوقتي.
+- #1840 fix(auth): قفل الخمول محلي للتاب ده، والتاب المخفي مايتحسبش خمول: فحوصات شغالة: 18/19 خلصت.
+- #1841 fix(update): التحديث الذاتي لشاشة الدخول بس، ومش لتاب ضاعت جلسته: فحوصات شغالة: 17/19 خلصت.
 - مفيش نشر شغال دلوقتي.
-- فحوصات main نفسه: 23/24 خلصت.
+- فحوصات main نفسه: 26/27 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,6 +30,7 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
+- #1839 fix(auth): شيل النسخ المكرر من لوحة الهوية في شاشة الدخول: الفحوصات 19/19 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 
 ## الدليل من المصدر
 
@@ -46,6 +48,9 @@
 | [#1683](https://github.com/manzilsystem/Manzil/pull/1683) | chore(deps): bump actions/configure-pages from 5 to 6 | 6f67e5d9 | 13/13، فاشل 0، شغال 0 | blocked | الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1687](https://github.com/manzilsystem/Manzil/pull/1687) | chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates | 6ef242f3 | 16/16، فاشل 0، شغال 0 | clean | الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
 | [#1690](https://github.com/manzilsystem/Manzil/pull/1690) | WIP: تجربة تصميم لقطات الحالة (مش للدمج) | c2da5879 | 14/17، فاشل 3، شغال 0 | dirty | العنوان أو الـlabel بيقول مش للدمج |
+| [#1839](https://github.com/manzilsystem/Manzil/pull/1839) | fix(auth): شيل النسخ المكرر من لوحة الهوية في شاشة الدخول | b1b533a1 | 19/19، فاشل 0، شغال 0 | clean | الفحوصات 19/19 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح) |
+| [#1840](https://github.com/manzilsystem/Manzil/pull/1840) | fix(auth): قفل الخمول محلي للتاب ده، والتاب المخفي مايتحسبش خمول | 0495315d | 18/19، فاشل 0، شغال 1 | blocked | فحوصات شغالة: 18/19 خلصت |
+| [#1841](https://github.com/manzilsystem/Manzil/pull/1841) | fix(update): التحديث الذاتي لشاشة الدخول بس، ومش لتاب ضاعت جلسته | c35b2ffc | 17/19، فاشل 0، شغال 2 | blocked | فحوصات شغالة: 17/19 خلصت |
 
 ### آخر الدمجات
 المصدر: GET /repos/manzilsystem/Manzil/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged
@@ -81,7 +86,7 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: bdfec078 (18/12 14:13)، فحوصات 23/24 خضر
+- main: bdfec078 (18/12 14:13)، فحوصات 26/27 خضر
 - آخر نشر ناجح على Pages: كوميت bdfec078 (18/12 14:36)
 - Deploy Pages bdfec078: completed/success (18/12 14:13)
 - Deploy Pages f1a21101: completed/success (18/12 11:26)
