@@ -548,7 +548,7 @@ const PALETTES = [
         ],
         consumerLiterals: [
             ['.manager-notifications-badge', /#e11d48/],
-            ['.manager-notifications-badge', /color:\s*#fff\b/i]
+            ['.manager-notifications-badge', /color:\s*rgb\(255,\s*255,\s*255\)/]
         ]
     },
     {
@@ -627,12 +627,12 @@ const PALETTES = [
             ['#settingsModal .settings-live-stats b', /color:\s*var\(--settings-ink-white\)/]
         ],
         consumerLiterals: [
-            ['#settingsModal .settings-brand-copy strong', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-topbar-title h3', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-hero-copy h4', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-hero-stats b', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-live-name', /color:\s*#(?:fff|ffffff)\b/i],
-            ['#settingsModal .settings-live-stats b', /color:\s*#(?:fff|ffffff)\b/i]
+            ['#settingsModal .settings-brand-copy strong', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-topbar-title h3', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-hero-copy h4', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-hero-stats b', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-live-name', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['#settingsModal .settings-live-stats b', /color:\s*rgb\(255,\s*255,\s*255\)/]
         ]
     },
     {
@@ -645,7 +645,7 @@ const PALETTES = [
             ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*var\(--settings-payment-toggle-thumb-surface\)/]
         ],
         consumerLiterals: [
-            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*#fff\b/]
+            ['#settingsModal .settings-payment-toggle input[type="checkbox"]::after', /background:\s*rgb\(255,\s*255,\s*255\)/]
         ]
     },
     {
@@ -708,7 +708,7 @@ const PALETTES = [
             ['.report-action-primary:hover:not(:disabled)', /border-color:\s*var\(--report-primary-solid-hover\)/]
         ],
         consumerLiterals: [
-            ['.report-action-primary', /#059669|color:\s*#fff\b|rgba\(5,\s*150,\s*105/],
+            ['.report-action-primary', /rgb\(5,\s*150,\s*105\)|color:\s*rgb\(255,\s*255,\s*255\)/],
             ['.report-action-primary:hover:not(:disabled)', /#10b981/]
         ]
     },
@@ -729,8 +729,49 @@ const PALETTES = [
             ['.assistant-send-button', /color-mix\(in srgb, var\(--accent-color\) 60%, var\(--assistant-border-shade\)\)/]
         ],
         consumerLiterals: [
-            ['.assistant-msg.is-user .assistant-bubble', /color:\s*#fff\b/i],
-            ['.assistant-send-button', /color:\s*#fff\b/i]
+            ['.assistant-msg.is-user .assistant-bubble', /color:\s*rgb\(255,\s*255,\s*255\)/],
+            ['.assistant-send-button', /color:\s*rgb\(255,\s*255,\s*255\)/]
+        ]
+    },
+    {
+        name: 'the header brand mark frame',
+        tokens: {},
+        literals: [
+            { value: 'rgba(15, 23, 42, .12)', times: 0 },
+            { value: '#f8fbfd', times: 0 },
+            { value: 'rgba(2, 20, 35, .12)', times: 0 }
+        ],
+        banned: [],
+        consumers: [],
+        consumerPatterns: [
+            // المتصفح بيسلسل background:transparent كـnone وborder:0 كـ0px،
+            // فالفحص على التسلسل اللي بيتحسب فعلًا مش على نص الملف.
+            ['.header-brand-mark', /background:\s*none/],
+            ['.header-brand-mark', /border:\s*0px/],
+            ['.header-brand-mark', /box-shadow:\s*none/]
+        ],
+        consumerLiterals: [
+            ['.header-brand-mark', /rgb\(248,\s*251,\s*253\)|rgba\(15,\s*23,\s*42|rgba\(2,\s*20,\s*35/]
+        ]
+    },
+    {
+        name: 'the remaining accent-surface inks',
+        tokens: { 'accent-surface-ink': '#fff' },
+        literals: [],
+        banned: [],
+        absentSelectors: ['[data-theme="sand"]'],
+        absentTokens: ['accent-surface-ink-sand'],
+        consumers: [],
+        consumerPatterns: [
+            ['.settings-modal-header', /color:\s*var\(--accent-surface-ink\)/],
+            ['.settings-save-button', /color:\s*var\(--accent-surface-ink\)/],
+            ['.report-index-item:hover', /var\(--text-main\)/],
+            ['.report-index-item:hover', /var\(--bg-input\)/]
+        ],
+        consumerLiterals: [
+            ['.settings-modal-header', /rgb\(255,\s*255,\s*255\)/],
+            ['.settings-save-button', /rgb\(255,\s*255,\s*255\)/],
+            ['.report-index-item:hover', /rgba\(2,\s*8,\s*23/]
         ]
     },
 ];
@@ -738,7 +779,7 @@ const PALETTES = [
 for (const palette of PALETTES) {
     test(`${palette.name} resolves from one canonical token`, async ({ page }) => {
         await loadShell(page, { loadReports: false });
-        const measured = await page.evaluate(names => {
+        const measured = await page.evaluate(async names => {
             const tokens = {};
             const texts = [];
             const rules = [];
@@ -760,7 +801,12 @@ for (const palette of PALETTES) {
                 }
             }
             const bareTexts = texts.map(text => text.replace(/--[\w-]+\s*:[^;]*;?/g, ''));
-            return { tokens, text: texts.join('\n'), bareText: bareTexts.join('\n'), rules, printText: printRules.join('\n') };
+            // الـCSSOM بيطبّع الألوان (#fff -> rgb(255, 255, 255))، فعدّ اللون المباشر
+            // لازم يتقرأ من نص الورقة نفسها اللي الصفحة حمّلتها، زي ما الحارس النصي كان بيعمل.
+            let rawText = '';
+            try { rawText = await (await fetch('/css/style.css')).text(); } catch (e) { rawText = ''; }
+            const source = rawText || texts.join('\n');
+            return { tokens, text: texts.join('\n'), bareText: bareTexts.join('\n'), rawText: source, rules, printText: printRules.join('\n') };
         }, Object.keys(palette.tokens));
 
         const problems = [];
@@ -770,7 +816,7 @@ for (const palette of PALETTES) {
             else if (declared[0] !== expected) problems.push(`--${name}: "${declared[0]}" instead of "${expected}"`);
         }
         for (const literal of palette.literals) {
-            const found = (measured.text.match(new RegExp(literal.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')) || []).length;
+            const found = (measured.rawText.match(new RegExp(literal.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')) || []).length;
             if (found !== literal.times) problems.push(`${literal.value} appears ${found} times, must be ${literal.times}`);
         }
         for (const banned of palette.banned) {
@@ -785,7 +831,8 @@ for (const palette of PALETTES) {
             if (measured.printText.includes(literal)) problems.push(`the print block must not keep the raw ${literal} literal`);
         }
         for (const pattern of palette.rawLiterals || []) {
-            if (pattern.test(measured.bareText)) problems.push(`${pattern} must not appear outside its token definition`);
+            const bareSource = measured.rawText.replace(/--[\w-]+\s*:[^;]*;?/g, '');
+            if (pattern.test(bareSource)) problems.push(`${pattern} must not appear outside its token definition`);
         }
         for (const [selector, pattern] of palette.consumerPatterns || []) {
             const matched = measured.rules.filter(rule => rule.selector.split(',').map(part => part.trim()).includes(selector));
