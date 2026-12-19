@@ -1234,3 +1234,53 @@ test('the monthly close PDF builds only palette colours', async ({ page }) => {
     });
     expect(result.problems, result.problems.join('\n')).toEqual([]);
 });
+
+// لوحة شاشة الدخول عايشة في css/login.css: كل ألوانها توكنز على #pinLockModal،
+// وكل توكن مستخدم في قاعدة، والثيم الفاتح بيعيد تعريف كل واحد فيهم.
+test('the sign-in palette lives in one token layer and the light theme remaps it', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const problems = [];
+        const rules = [];
+        for (const sheet of document.styleSheets) {
+            if (!(sheet.href || '').includes('/css/login.css')) continue;
+            let list; try { list = sheet.cssRules; } catch (e) { continue; }
+            const walk = items => { for (const rule of items) { if (rule.cssRules && !rule.style) { walk(rule.cssRules); continue; } if (!rule.selectorText) continue; rules.push({ selector: rule.selectorText.trim(), style: rule.style, text: rule.cssText }); } };
+            walk(list);
+        }
+        if (!rules.length) { problems.push('the sign-in stylesheet must load'); return { problems }; }
+
+        const layer = rules.find(rule => rule.selector === '#pinLockModal');
+        if (!layer) { problems.push('expected a #pinLockModal token layer'); return { problems }; }
+        const tokens = [];
+        const nonColours = [];
+        for (let index = 0; index < layer.style.length; index += 1) {
+            const name = layer.style[index];
+            if (!name.startsWith('--auth-')) continue;
+            const value = layer.style.getPropertyValue(name).trim();
+            if (/^(#|rgba?\()/i.test(value)) tokens.push({ name, value });
+            else nonColours.push(`${name}: ${value}`);
+        }
+        // الطبقة فيها كمان توكنز قياسات (--auth-gutter وغيره)، فالمهم إن عدد ألوانها
+        // يفضل ثابت: ١٨ لون. لو لون اتحوّل لقياس أو اتشال، العدد بيقل والحارس بيمسك.
+        if (nonColours.length && tokens.length !== 18) problems.push(`the sign-in palette must carry 18 colours, it carries ${tokens.length}`);
+        if (tokens.length !== 18) problems.push(`the sign-in palette must carry 18 colours, it carries ${tokens.length}`);
+
+        const sheetText = rules.map(rule => rule.text).join('\n');
+        for (const { name, value } of tokens) {
+            if (!sheetText.includes(`var(${name})`)) problems.push(`the sign-in rules must consume var(${name})`);
+            if (!/^(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))$/.test(value)) problems.push(`${name} must hold a colour, it holds "${value}"`);
+        }
+
+        const light = rules.find(rule => rule.selector === 'html[data-theme="light"] #pinLockModal');
+        if (!light) problems.push('expected a html[data-theme="light"] #pinLockModal layer');
+        else {
+            for (const { name } of tokens) {
+                if (!light.style.getPropertyValue(name).trim()) problems.push(`the light sign-in layer must declare ${name}`);
+            }
+        }
+        return { problems, tokens: tokens.length };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+    expect(result.tokens, 'the sign-in palette must carry its 18 colours as tokens').toBe(18);
+});
