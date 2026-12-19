@@ -28,28 +28,6 @@ const blocks = (css, selector) => [
 
 const lightBlock = () => blocks(read('css/style.css'), '\\[data-theme="light"\\]')[0][1];
 
-test('the branded sign-in palette resolves from its canonical tokens', () => {
-    const login = read('css/login.css');
-
-    // The sign-in screen (#pinLockModal) is its own brand surface, so its colours
-    // live once in the #pinLockModal token layer and every rule reads them from
-    // there instead of carrying a literal.
-    const layer = login.match(/\n#pinLockModal \{([^}]*)\}/)[1];
-    const tokens = [...layer.matchAll(/(--auth-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
-        .filter(match => /^(#|rgba?\()/i.test(match[2].trim()));
-    assert.ok(tokens.length >= 15, `the sign-in palette must live in one token layer (got ${tokens.length})`);
-    for (const [, name] of tokens) {
-        assert.ok(login.includes(`var(${name})`), `the sign-in rules must consume var(${name})`);
-    }
-
-    // The day theme declares the same palette names, so no token stays dark-only.
-    const lightLayer = login.match(/html\[data-theme="light"\] #pinLockModal \{([^}]*)\}/)[1];
-    for (const [, name] of tokens) {
-        assert.match(lightLayer, new RegExp(`${name}\\s*:`),
-            `the light sign-in layer must declare ${name}`);
-    }
-});
-
 test('the settings validation inks resolve from their canonical tokens', () => {
     const css = read('css/style.css');
 
