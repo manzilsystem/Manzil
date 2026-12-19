@@ -2,20 +2,20 @@
 
 الملف ده بيتكتب لوحده من GitHub والموقع المنشور. مفيش فيه سطر مكتوب بإيد. أي مصدر مش متاح بيتكتب «مش متاح» مع السبب.
 
-آخر توليد: 19/12 10:41 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
+آخر توليد: 19/12 10:43 (توقيت القاهرة) | الريبو: manzilsystem/Manzil | النسخة العامة
 
 ## الملخص
 
 **إيه اللي خلص**
 - 1596 PR مدموجة على main كلها، منها 11 في آخر ٢٤ ساعة (محسوبة من آخر 326 دمج مقروءين من GitHub).
 - آخر دمج: #1852 test(e2e): قياس آخر حلقتين دلاليتين + رسم صورة الإيصال على canvas (19/12 10:25).
-- الموقع بيقدم النسخة 1.4.2 (manzil-3b6882f864) من الكوميت f84acb29 وآخر main هو 5468702f، يعني النشر لسه وراه.
+- الموقع بيقدم النسخة 1.4.2 (manzil-3b6882f864) وهي نفس آخر main.
 - الميجريشنز مش متاح: حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)
 
 **إيه اللي شغال**
 - مفيش PR فحوصاتها شغالة دلوقتي.
-- نشر شغال: Deploy Pages على 5468702f (بيتنفذ من 19/12 10:25).
-- فحوصات main نفسه: 18/20 خلصت.
+- مفيش نشر شغال دلوقتي.
+- فحوصات main نفسه: 21/22 خلصت.
 
 **إيه اللي واقف وليه**
 - #1672 شاشة البلاغات: قايمة «رسائل قرار مستنية إرسال»: تعارض مع main.
@@ -29,7 +29,6 @@
 - #1682 chore(deps): bump actions/deploy-pages from 4 to 5: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1683 chore(deps): bump actions/configure-pages from 5 to 6: الفحوصات 13/13 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
 - #1687 chore(deps-dev): bump the minor-and-patch group across 1 directory with 4 updates: الفحوصات 16/16 خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح).
-- نشر main (5468702f) لحد ما يبقى هو اللي على الموقع.
 
 ## الدليل من المصدر
 
@@ -82,9 +81,9 @@
 ### main والنشر
 المصدر: GET /repos/manzilsystem/Manzil/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و https://manzilsystem.github.io/Manzil/version.json
 
-- main: 5468702f (19/12 10:25)، فحوصات 18/20 خضر
-- آخر نشر ناجح على Pages: كوميت f84acb29 (18/12 22:33)
-- Deploy Pages 5468702f: in_progress (19/12 10:25)
+- main: 5468702f (19/12 10:25)، فحوصات 21/22 خضر
+- آخر نشر ناجح على Pages: كوميت 5468702f (19/12 10:43)
+- Deploy Pages 5468702f: completed/success (19/12 10:25)
 - Deploy Pages f84acb29: completed/success (18/12 22:20)
 - Deploy Pages eaad62be: completed/success (18/12 19:01)
 - Deploy Pages f0ab741a: completed/success (18/12 17:37)
