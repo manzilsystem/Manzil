@@ -1067,3 +1067,58 @@ test('the receipt image canvas paints only its documented palette', async ({ pag
     // كل لون في البالِت لازم يكون مستخدم فعلًا في الرسم.
     expect(result.used, `only ${result.used} of 12 palette colours are painted`).toBe(12);
 });
+
+// مستند الإيصال HTML مولّد جوه js/access.js. الفحص هنا بيشغّل الدالة الحقيقية
+// وبيقيس المستند اللي طلع منها، مش نص الكود.
+test('the generated receipt document carries its palette as tokens', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const documented = {
+            'receipt-doc-canvas': '#f1f5f9',
+            'receipt-doc-ink': '#0f172a',
+            'receipt-doc-surface': '#fff',
+            'receipt-doc-accent-ink': '#fff',
+            'receipt-doc-line': '#cbd5e1',
+            'receipt-doc-rule': '#334155',
+            'receipt-doc-muted': '#475569',
+            'receipt-doc-hairline': '#e2e8f0',
+            'receipt-doc-faint': '#64748b',
+            'receipt-doc-head-surface': '#f8fafc',
+            'receipt-doc-total-surface': '#ecfdf5',
+            'receipt-doc-total-ink': '#065f46',
+            'receipt-doc-accent': '#4f46e5'
+        };
+        const problems = [];
+        const receipt = {
+            reference: 'R-2026-1',
+            totalAmount: 1250,
+            payments: [{ amount: 1250, month: '2026-01', purpose: 'rent', cashbox: 'main' }]
+        };
+        const resident = { name: 'أحمد', apartmentNumber: '3' };
+        const html = buildReceiptDocument(receipt, resident, 'owner');
+        if (typeof html !== 'string' || !html.length) { problems.push('the receipt document must be produced'); return { problems }; }
+
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const style = [...doc.querySelectorAll('style')].map(node => node.textContent).join('\n');
+        if (!style) { problems.push('the receipt document must carry its inline style'); return { problems }; }
+
+        const rootMatch = style.match(/:root\s*\{([^}]*)\}/);
+        if (!rootMatch) { problems.push('the receipt document must declare a :root token block'); return { problems }; }
+        const rootBlock = rootMatch[1];
+        const rules = style.replace(rootMatch[0], '');
+
+        for (const [name, value] of Object.entries(documented)) {
+            const declaration = `--${name}: ${value};`;
+            const declared = rootBlock.split(declaration).length - 1;
+            if (declared !== 1) problems.push(`${declaration} must be declared exactly once in the token block (found ${declared})`);
+            if (!rules.includes(`var(--${name})`)) problems.push(`the receipt rules must consume var(--${name})`);
+        }
+        if (/#[0-9a-fA-F]{3,8}\b/.test(rules)) problems.push('the receipt rules must not keep a raw hex colour');
+        if (/rgba?\(/.test(rules)) problems.push('the receipt rules must not keep a raw rgb()/rgba() colour');
+        const hexCount = (rootBlock.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
+        if (hexCount !== Object.keys(documented).length) problems.push(`the token block must carry ${Object.keys(documented).length} colours, it carries ${hexCount}`);
+        if (!doc.body || !doc.body.textContent.trim().length) problems.push('the receipt document must render its content');
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
