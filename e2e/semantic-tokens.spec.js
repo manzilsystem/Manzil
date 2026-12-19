@@ -1067,3 +1067,170 @@ test('the receipt image canvas paints only its documented palette', async ({ pag
     // كل لون في البالِت لازم يكون مستخدم فعلًا في الرسم.
     expect(result.used, `only ${result.used} of 12 palette colours are painted`).toBe(12);
 });
+
+// مستند الإيصال HTML مولّد جوه js/access.js. الفحص هنا بيشغّل الدالة الحقيقية
+// وبيقيس المستند اللي طلع منها، مش نص الكود.
+test('the generated receipt document carries its palette as tokens', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const documented = {
+            'receipt-doc-canvas': '#f1f5f9',
+            'receipt-doc-ink': '#0f172a',
+            'receipt-doc-surface': '#fff',
+            'receipt-doc-accent-ink': '#fff',
+            'receipt-doc-line': '#cbd5e1',
+            'receipt-doc-rule': '#334155',
+            'receipt-doc-muted': '#475569',
+            'receipt-doc-hairline': '#e2e8f0',
+            'receipt-doc-faint': '#64748b',
+            'receipt-doc-head-surface': '#f8fafc',
+            'receipt-doc-total-surface': '#ecfdf5',
+            'receipt-doc-total-ink': '#065f46',
+            'receipt-doc-accent': '#4f46e5'
+        };
+        const problems = [];
+        const receipt = {
+            reference: 'R-2026-1',
+            totalAmount: 1250,
+            payments: [{ amount: 1250, month: '2026-01', purpose: 'rent', cashbox: 'main' }]
+        };
+        const resident = { name: 'أحمد', apartmentNumber: '3' };
+        const html = buildReceiptDocument(receipt, resident, 'owner');
+        if (typeof html !== 'string' || !html.length) { problems.push('the receipt document must be produced'); return { problems }; }
+
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const style = [...doc.querySelectorAll('style')].map(node => node.textContent).join('\n');
+        if (!style) { problems.push('the receipt document must carry its inline style'); return { problems }; }
+
+        const rootMatch = style.match(/:root\s*\{([^}]*)\}/);
+        if (!rootMatch) { problems.push('the receipt document must declare a :root token block'); return { problems }; }
+        const rootBlock = rootMatch[1];
+        const rules = style.replace(rootMatch[0], '');
+
+        for (const [name, value] of Object.entries(documented)) {
+            const declaration = `--${name}: ${value};`;
+            const declared = rootBlock.split(declaration).length - 1;
+            if (declared !== 1) problems.push(`${declaration} must be declared exactly once in the token block (found ${declared})`);
+            if (!rules.includes(`var(--${name})`)) problems.push(`the receipt rules must consume var(--${name})`);
+        }
+        if (/#[0-9a-fA-F]{3,8}\b/.test(rules)) problems.push('the receipt rules must not keep a raw hex colour');
+        if (/rgba?\(/.test(rules)) problems.push('the receipt rules must not keep a raw rgb()/rgba() colour');
+        const hexCount = (rootBlock.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
+        if (hexCount !== Object.keys(documented).length) problems.push(`the token block must carry ${Object.keys(documented).length} colours, it carries ${hexCount}`);
+        if (!doc.body || !doc.body.textContent.trim().length) problems.push('the receipt document must render its content');
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
+
+// شل الـPDF المشترك بتبني HTML بنصوص. الفحص هنا بيشغّل البيلدرز الحقيقية
+// وبيتأكد إن كل لون طلع في الناتج هو لون من البالِت المعلن.
+test('the report PDF shell builds only palette colours', async ({ page }) => {
+    await loadShell(page, { loadReports: true });
+    const result = await page.evaluate(() => {
+        const documented = {
+            ink: '#111827',
+            surface: '#fff',
+            rule: '#334155',
+            line: '#cbd5e1',
+            hairline: '#e2e8f0',
+            muted: '#475569',
+            faint: '#64748b'
+        };
+        const problems = [];
+        const palette = REPORT_PDF_PALETTE;
+        for (const [name, value] of Object.entries(documented)) {
+            if (palette[name] !== value) problems.push(`REPORT_PDF_PALETTE.${name}: "${palette[name]}" instead of "${value}"`);
+        }
+        if (Object.keys(palette).length !== Object.keys(documented).length) problems.push('the palette must carry exactly seven colours');
+        if (!Object.isFrozen(palette)) problems.push('REPORT_PDF_PALETTE must stay frozen');
+
+        const parts = [
+            reportPdfDocumentOpen(),
+            reportPdfHeader(['شهر'], ['مبنى']),
+            reportPdfFooter('2026-01'),
+            reportPdfEmptyRow(['أ', 'ب'], 'لا بيانات'),
+            statementPdfCell('1'),
+            statementPdfHeadCell('البند')
+        ];
+        const html = parts.join('');
+        if (!html.length) { problems.push('the PDF shell must produce markup'); return { problems }; }
+        const allowed = new Set(Object.values(documented));
+        const colours = new Set();
+        for (const match of html.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) colours.add(match[0].toLowerCase());
+        for (const match of html.matchAll(/rgba?\([^)]*\)/g)) colours.add(match[0].replace(/\s+/g, ''));
+        const stray = [...colours].filter(colour => !allowed.has(colour) && !allowed.has(colour.replace(/\s+/g, '')));
+        if (stray.length) problems.push(`colours outside the palette: ${stray.join(', ')}`);
+        const used = Object.values(documented).filter(value => html.includes(value)).length;
+        if (used < 4) problems.push(`only ${used} of 7 palette colours are used by the shell`);
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
+
+// لون شريط المتصفح (theme-color) مصدره خريطة واحدة في state.js. الفحص هنا بيشغّل
+// الـapplier الحقيقية على الثيمين ويقيس اللي اتحط فعلًا على الصفحة.
+test('applying a theme paints its colour into the browser theme-color meta', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const documented = { dark: '#0b1020', light: '#f3f6fc' };
+        const problems = [];
+        const map = MANZIL_THEME_COLORS;
+        for (const [theme, value] of Object.entries(documented)) {
+            if (map[theme] !== value) problems.push(`MANZIL_THEME_COLORS.${theme}: "${map[theme]}" instead of "${value}"`);
+        }
+        if (Object.keys(map).length !== 2) problems.push('the theme map must carry exactly two themes');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) { problems.push('the page must carry a theme-color meta'); return { problems }; }
+        for (const theme of Object.keys(documented)) {
+            applyThemeToDocument(theme);
+            const painted = (document.querySelector('meta[name="theme-color"]') || { content: '' }).content;
+            if (String(painted).toLowerCase() !== documented[theme].toLowerCase()) {
+                problems.push(`applying ${theme} painted "${painted}" instead of "${documented[theme]}"`);
+            }
+            if (document.documentElement.getAttribute('data-theme') !== theme) {
+                problems.push(`applying ${theme} must set data-theme on the document`);
+            }
+        }
+        applyThemeToDocument('dark');
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
+
+// PDF الإقفال الشهري بيتبني من تقرير. الفحص هنا بيشغّل البيلدر الحقيقي على تقرير
+// مصطنع ويتأكد إن كل لون في الناتج من البالِتين المشتركين.
+test('the monthly close PDF builds only palette colours', async ({ page }) => {
+    await loadShell(page, { loadReports: true });
+    const result = await page.evaluate(() => {
+        const documented = { reconciled: '#047857', discrepancy: '#b91c1c' };
+        const problems = [];
+        const palette = MONTHLY_CLOSE_PDF_PALETTE;
+        for (const [name, value] of Object.entries(documented)) {
+            if (palette[name] !== value) problems.push(`MONTHLY_CLOSE_PDF_PALETTE.${name}: "${palette[name]}" instead of "${value}"`);
+        }
+        if (Object.keys(palette).length !== 2) problems.push('the monthly close palette must carry exactly two tones');
+        if (!Object.isFrozen(palette)) problems.push('MONTHLY_CLOSE_PDF_PALETTE must stay frozen');
+
+        const account = { opening_balance: 100, income: 50, expenses: 20, transfers_in: 5, transfers_out: 5, closing_balance: 130 };
+        const accounts = {};
+        for (const entry of monthlyCloseAccounts) accounts[entry.code] = { ...account };
+        const report = {
+            month: '2026-01',
+            time_zone: 'Africa/Cairo',
+            totals: { opening_balance: 100, income: 50, expenses: 20, net_movement: 30, closing_balance: 130 },
+            accounts
+        };
+        const html = renderMonthlyClosePdfHtml(report);
+        if (typeof html !== 'string' || !html.length) { problems.push('the monthly close PDF must produce markup'); return { problems }; }
+        const allowed = new Set([...Object.values(documented), ...Object.values(REPORT_PDF_PALETTE)]);
+        const colours = new Set();
+        for (const match of html.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) colours.add(match[0].toLowerCase());
+        const stray = [...colours].filter(colour => !allowed.has(colour));
+        if (stray.length) problems.push(`colours outside the palettes: ${stray.join(', ')}`);
+        const sharedUsed = Object.values(REPORT_PDF_PALETTE).filter(value => html.includes(value)).length;
+        if (sharedUsed < 3) problems.push(`only ${sharedUsed} of the shared PDF colours are used`);
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
