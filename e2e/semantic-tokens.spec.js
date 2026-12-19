@@ -1197,3 +1197,40 @@ test('applying a theme paints its colour into the browser theme-color meta', asy
     });
     expect(result.problems, result.problems.join('\n')).toEqual([]);
 });
+
+// PDF الإقفال الشهري بيتبني من تقرير. الفحص هنا بيشغّل البيلدر الحقيقي على تقرير
+// مصطنع ويتأكد إن كل لون في الناتج من البالِتين المشتركين.
+test('the monthly close PDF builds only palette colours', async ({ page }) => {
+    await loadShell(page, { loadReports: true });
+    const result = await page.evaluate(() => {
+        const documented = { reconciled: '#047857', discrepancy: '#b91c1c' };
+        const problems = [];
+        const palette = MONTHLY_CLOSE_PDF_PALETTE;
+        for (const [name, value] of Object.entries(documented)) {
+            if (palette[name] !== value) problems.push(`MONTHLY_CLOSE_PDF_PALETTE.${name}: "${palette[name]}" instead of "${value}"`);
+        }
+        if (Object.keys(palette).length !== 2) problems.push('the monthly close palette must carry exactly two tones');
+        if (!Object.isFrozen(palette)) problems.push('MONTHLY_CLOSE_PDF_PALETTE must stay frozen');
+
+        const account = { opening_balance: 100, income: 50, expenses: 20, transfers_in: 5, transfers_out: 5, closing_balance: 130 };
+        const accounts = {};
+        for (const entry of monthlyCloseAccounts) accounts[entry.code] = { ...account };
+        const report = {
+            month: '2026-01',
+            time_zone: 'Africa/Cairo',
+            totals: { opening_balance: 100, income: 50, expenses: 20, net_movement: 30, closing_balance: 130 },
+            accounts
+        };
+        const html = renderMonthlyClosePdfHtml(report);
+        if (typeof html !== 'string' || !html.length) { problems.push('the monthly close PDF must produce markup'); return { problems }; }
+        const allowed = new Set([...Object.values(documented), ...Object.values(REPORT_PDF_PALETTE)]);
+        const colours = new Set();
+        for (const match of html.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) colours.add(match[0].toLowerCase());
+        const stray = [...colours].filter(colour => !allowed.has(colour));
+        if (stray.length) problems.push(`colours outside the palettes: ${stray.join(', ')}`);
+        const sharedUsed = Object.values(REPORT_PDF_PALETTE).filter(value => html.includes(value)).length;
+        if (sharedUsed < 3) problems.push(`only ${sharedUsed} of the shared PDF colours are used`);
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
