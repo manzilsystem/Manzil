@@ -83,27 +83,16 @@ test('the settings validation inks resolve from their canonical tokens', () => {
     );
 });
 
-test('the browser theme colour palette has a single source of truth', () => {
-    // Part 66: the theme -> browser chrome colour map was duplicated inline inside the
-    // JSON import flow (js/backup.js) next to the canonical MANZIL_THEME_COLORS in
-    // js/state.js, so the two could drift. The import now reuses applyThemeToDocument(),
-    // leaving the palette declared once.
-    const state = read('js/state.js');
+test('the backup import reuses the canonical theme applier', () => {
+    // الجزء السلوكي (إن applyThemeToDocument بتحط meta[theme-color] من الخريطة في الثيمين)
+    // اتحوّل لاختبار في المتصفح. اللي بيفضل هنا شرط واحد مش بيتقاس في المتصفح من غير
+    // تشغيل مسار الاستيراد كامل (بيمر بـSupabase RPC): backup.js مايعرّفش البالِت تاني.
     const backup = read('js/backup.js');
-
-    assert.equal((state.match(/const MANZIL_THEME_COLORS = \{/g) || []).length, 1,
-        'state.js must declare the theme colour map exactly once');
-    for (const theme of ['dark', 'light']) {
-        assert.match(state, new RegExp(`${theme}:'#[0-9a-f]{6}'`),
-            `MANZIL_THEME_COLORS must keep the ${theme} colour`);
-    }
-
     assert.doesNotMatch(backup, /dark:\s*'#0b1020'/,
         'backup.js must not redeclare the theme colour palette');
     assert.match(backup, /applyThemeToDocument\(state\.currentTheme\)/,
         'the JSON import must apply the imported theme through the canonical applier');
 });
-
 test('the monthly close PDF palette resolves from canonical tokens', () => {
     // Part 67: the monthly close PDF is generated into a detached element before
     // html2pdf renders it, so it cannot inherit the app :root tokens. It now reuses

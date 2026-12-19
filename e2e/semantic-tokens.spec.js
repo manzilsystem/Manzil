@@ -1167,3 +1167,33 @@ test('the report PDF shell builds only palette colours', async ({ page }) => {
     });
     expect(result.problems, result.problems.join('\n')).toEqual([]);
 });
+
+// لون شريط المتصفح (theme-color) مصدره خريطة واحدة في state.js. الفحص هنا بيشغّل
+// الـapplier الحقيقية على الثيمين ويقيس اللي اتحط فعلًا على الصفحة.
+test('applying a theme paints its colour into the browser theme-color meta', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const documented = { dark: '#0b1020', light: '#f3f6fc' };
+        const problems = [];
+        const map = MANZIL_THEME_COLORS;
+        for (const [theme, value] of Object.entries(documented)) {
+            if (map[theme] !== value) problems.push(`MANZIL_THEME_COLORS.${theme}: "${map[theme]}" instead of "${value}"`);
+        }
+        if (Object.keys(map).length !== 2) problems.push('the theme map must carry exactly two themes');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) { problems.push('the page must carry a theme-color meta'); return { problems }; }
+        for (const theme of Object.keys(documented)) {
+            applyThemeToDocument(theme);
+            const painted = (document.querySelector('meta[name="theme-color"]') || { content: '' }).content;
+            if (String(painted).toLowerCase() !== documented[theme].toLowerCase()) {
+                problems.push(`applying ${theme} painted "${painted}" instead of "${documented[theme]}"`);
+            }
+            if (document.documentElement.getAttribute('data-theme') !== theme) {
+                problems.push(`applying ${theme} must set data-theme on the document`);
+            }
+        }
+        applyThemeToDocument('dark');
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
