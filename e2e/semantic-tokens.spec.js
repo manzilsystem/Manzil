@@ -1122,3 +1122,48 @@ test('the generated receipt document carries its palette as tokens', async ({ pa
     });
     expect(result.problems, result.problems.join('\n')).toEqual([]);
 });
+
+// شل الـPDF المشترك بتبني HTML بنصوص. الفحص هنا بيشغّل البيلدرز الحقيقية
+// وبيتأكد إن كل لون طلع في الناتج هو لون من البالِت المعلن.
+test('the report PDF shell builds only palette colours', async ({ page }) => {
+    await loadShell(page, { loadReports: true });
+    const result = await page.evaluate(() => {
+        const documented = {
+            ink: '#111827',
+            surface: '#fff',
+            rule: '#334155',
+            line: '#cbd5e1',
+            hairline: '#e2e8f0',
+            muted: '#475569',
+            faint: '#64748b'
+        };
+        const problems = [];
+        const palette = REPORT_PDF_PALETTE;
+        for (const [name, value] of Object.entries(documented)) {
+            if (palette[name] !== value) problems.push(`REPORT_PDF_PALETTE.${name}: "${palette[name]}" instead of "${value}"`);
+        }
+        if (Object.keys(palette).length !== Object.keys(documented).length) problems.push('the palette must carry exactly seven colours');
+        if (!Object.isFrozen(palette)) problems.push('REPORT_PDF_PALETTE must stay frozen');
+
+        const parts = [
+            reportPdfDocumentOpen(),
+            reportPdfHeader(['شهر'], ['مبنى']),
+            reportPdfFooter('2026-01'),
+            reportPdfEmptyRow(['أ', 'ب'], 'لا بيانات'),
+            statementPdfCell('1'),
+            statementPdfHeadCell('البند')
+        ];
+        const html = parts.join('');
+        if (!html.length) { problems.push('the PDF shell must produce markup'); return { problems }; }
+        const allowed = new Set(Object.values(documented));
+        const colours = new Set();
+        for (const match of html.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) colours.add(match[0].toLowerCase());
+        for (const match of html.matchAll(/rgba?\([^)]*\)/g)) colours.add(match[0].replace(/\s+/g, ''));
+        const stray = [...colours].filter(colour => !allowed.has(colour) && !allowed.has(colour.replace(/\s+/g, '')));
+        if (stray.length) problems.push(`colours outside the palette: ${stray.join(', ')}`);
+        const used = Object.values(documented).filter(value => html.includes(value)).length;
+        if (used < 4) problems.push(`only ${used} of 7 palette colours are used by the shell`);
+        return { problems };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+});
