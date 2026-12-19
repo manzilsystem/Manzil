@@ -811,6 +811,21 @@ const PALETTES = [
         },
         consumers: []
     },
+    {
+        name: 'the remaining semantic literals',
+        tokens: {},
+        literals: [],
+        banned: [],
+        consumers: [],
+        consumerPatterns: [
+            ['.assistant-online-dot', /box-shadow:\s*0 0 0 3px color-mix\(in srgb, var\(--state-success\) 22%, transparent\)/],
+            ['.app-input:user-invalid:not(:focus)', /box-shadow:\s*0 0 0 1px color-mix\(in srgb, var\(--state-danger\) 18%, transparent\)/]
+        ],
+        consumerLiterals: [
+            ['.assistant-online-dot', /rgb\(52,\s*211,\s*153\)/],
+            ['.app-input:user-invalid:not(:focus)', /rgba\(251,\s*113,\s*133/]
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
@@ -976,4 +991,79 @@ test('the report primary action keeps AA contrast for its white label, resting a
             expect(result.hover, `hover contrast in ${theme} is ${result.hover.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
         }
     }
+});
+
+// لوحة صورة الإيصال مش CSS: الدالة بترسم على canvas. الفحص هنا بيشغّل الدالة الحقيقية
+// بـcontext وهمي بيسجّل كل لون بتحطه، وبيتأكد إن كل لون خارج من البالِت المعلن.
+test('the receipt image canvas paints only its documented palette', async ({ page }) => {
+    await loadShell(page, { loadReports: false });
+    const result = await page.evaluate(() => {
+        const palette = RECEIPT_IMAGE_PALETTE;
+        const documented = {
+            surface: '#ffffff',
+            accentInk: '#ffffff',
+            ink: '#16221d',
+            headerMid: '#0a6b4f',
+            headerDeep: '#044e39',
+            headerMutedInk: '#bfe3d5',
+            pillSurface: '#e8f5ef',
+            muted: '#8aa097',
+            faint: '#5d6f68',
+            source: '#a9b5b0',
+            hairline: '#e3eae7',
+            cardLine: '#e5efeb'
+        };
+        const problems = [];
+        for (const [name, value] of Object.entries(documented)) {
+            if (palette[name] !== value) problems.push(`RECEIPT_IMAGE_PALETTE.${name}: "${palette[name]}" instead of "${value}"`);
+        }
+        if (Object.keys(palette).length !== Object.keys(documented).length) {
+            problems.push(`the palette must carry exactly ${Object.keys(documented).length} colours, it carries ${Object.keys(palette).length}`);
+        }
+        if (!Object.isFrozen(palette)) problems.push('RECEIPT_IMAGE_PALETTE must stay frozen');
+
+        const colors = [];
+        const stops = [];
+        const target = {
+            measureText: () => ({ width: 10 }),
+            createLinearGradient: () => ({ __gradient: true, addColorStop: (_at, color) => stops.push(color) }),
+            createPattern: () => ({}),
+            canvas: { width: 1080, height: 2000 }
+        };
+        const stub = new Proxy(target, {
+            get: (t, prop) => {
+                if (prop === 'fillStyle' || prop === 'strokeStyle') return t[`_${prop}`];
+                if (prop in t) return t[prop];
+                return () => {};
+            },
+            set: (t, prop, value) => {
+                if (prop === 'fillStyle' || prop === 'strokeStyle') {
+                    if (typeof value === 'string') colors.push(value);
+                    else if (value && value.__gradient) colors.push('__gradient__');
+                }
+                t[`_${prop}`] = value;
+                return true;
+            }
+        });
+
+        const receipt = {
+            reference: 'R-2026-1',
+            totalAmount: 1250,
+            payments: [{ amount: 1250, month: '2026-01', purpose: 'rent', cashbox: 'main' }]
+        };
+        const resident = { name: 'أحمد', apartmentNumber: '3' };
+        const plan = buildReceiptImagePlan(receipt, resident);
+        paintReceiptImage(plan, stub, true);
+
+        const allowed = new Set(Object.values(documented));
+        const stray = [...new Set(colors.filter(color => color !== '__gradient__' && !allowed.has(color)))];
+        const strayStops = [...new Set(stops.filter(color => !allowed.has(color)))];
+        if (!colors.length) problems.push('the canvas must paint something');
+        if (stray.length) problems.push(`colours outside the palette: ${stray.join(', ')}`);
+        if (strayStops.length) problems.push(`gradient stops outside the palette: ${strayStops.join(', ')}`);
+        return { problems, painted: new Set(colors).size, used: Object.keys(documented).filter(name => colors.includes(documented[name])).length };
+    });
+    expect(result.problems, result.problems.join('\n')).toEqual([]);
+    // كل لون في البالِت لازم يكون مستخدم فعلًا في الرسم.
+    expect(result.used, `only ${result.used} of 12 palette colours are painted`).toBe(12);
 });

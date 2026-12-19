@@ -28,41 +28,6 @@ const blocks = (css, selector) => [
 
 const lightBlock = () => blocks(read('css/style.css'), '\\[data-theme="light"\\]')[0][1];
 
-test('remaining semantic literals are routed to the canonical state tokens', () => {
-    const css = read('css/style.css');
-    const escape = selector => selector.replace(/[.$*+?^${}()|[\]\\]/g, '\\$&');
-    const firstRule = selector => {
-        const rules = blocks(css, escape(selector));
-        assert.ok(rules.length, `expected a rule for "${selector}"`);
-        return rules[0][1];
-    };
-
-    // The assistant online dot used to keep the raw #34d399 literal inside its
-    // color-mix focus ring while the report nav dots already consumed the token,
-    // so the two shared dots drifted apart. It must resolve from --state-success.
-    const onlineDot = firstRule('.assistant-online-dot');
-    assert.match(
-        onlineDot,
-        /box-shadow:\s*0 0 0 3px color-mix\(in srgb, var\(--state-success\) 22%, transparent\)/,
-        '.assistant-online-dot must consume var(--state-success) in its focus ring like the report nav dots'
-    );
-    assert.doesNotMatch(onlineDot, /#34d399/, '.assistant-online-dot must not keep the raw #34d399 literal');
-
-    // The invalid-input ring used the raw rose-500 literal while its border already
-    // resolved from --state-danger; both must come from the same token.
-    const invalidInput = firstRule('.app-input:user-invalid:not(:focus)');
-    assert.match(
-        invalidInput,
-        /box-shadow:\s*0 0 0 1px color-mix\(in srgb, var\(--state-danger\) 18%, transparent\)/,
-        '.app-input:user-invalid must consume var(--state-danger) in its focus ring'
-    );
-    assert.doesNotMatch(
-        invalidInput,
-        /rgba\(251,\s*113,\s*133/,
-        '.app-input:user-invalid must not keep the raw rgba(251, 113, 133, …) literal'
-    );
-});
-
 test('the branded sign-in palette resolves from its canonical tokens', () => {
     const login = read('css/login.css');
 
@@ -172,56 +137,6 @@ test('the generated receipt document palette resolves from canonical tokens', ()
     // The raw literals only survive inside the canonical token block.
     assert.equal((rootBlock.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 13,
         'all 13 receipt document colors must be declared once in the token block');
-});
-
-test('the receipt image canvas palette resolves from canonical tokens', () => {
-    // Part 65: paintReceiptImage in js/access.js paints the exported PNG receipt with
-    // raw hex literals. A canvas cannot read the app CSS custom properties, so the
-    // palette is now declared once as a frozen token map and referenced from every
-    // draw call.
-    const source = read('js/access.js');
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const paletteMatch = source.match(/const RECEIPT_IMAGE_PALETTE = Object\.freeze\(\{([\s\S]*?)\}\);/);
-    assert.ok(paletteMatch, 'expected a frozen RECEIPT_IMAGE_PALETTE token map');
-    const palette = paletteMatch[1];
-
-    const tokens = {
-        surface: '#ffffff',
-        accentInk: '#ffffff',
-        ink: '#16221d',
-        headerMid: '#0a6b4f',
-        headerDeep: '#044e39',
-        headerMutedInk: '#bfe3d5',
-        pillSurface: '#e8f5ef',
-        muted: '#8aa097',
-        faint: '#5d6f68',
-        source: '#a9b5b0',
-        hairline: '#e3eae7',
-        cardLine: '#e5efeb'
-    };
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: '${value}'`;
-        assert.match(palette, new RegExp(escape(declaration)),
-            `the receipt image palette must declare ${declaration}`);
-        assert.equal(palette.split(declaration).length - 1, 1,
-            `${declaration} must be declared exactly once`);
-    }
-
-    // The canvas drawing must reference the canonical tokens, not raw colors.
-    const drawMatch = source.match(/function paintReceiptImage\(plan, ctx, draw\) \{([\s\S]*?)\n\}\n/);
-    assert.ok(drawMatch, 'expected the paintReceiptImage function body');
-    const body = drawMatch[1];
-    assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(body),
-        'the receipt image canvas must not keep a raw hex color');
-    for (const name of Object.keys(tokens)) {
-        assert.ok(body.includes(`RECEIPT_IMAGE_PALETTE.${name}`),
-            `the receipt image canvas must consume RECEIPT_IMAGE_PALETTE.${name}`);
-    }
-
-    // The raw literals only survive inside the canonical palette map.
-    assert.equal((palette.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 12,
-        'all 12 receipt image colors must be declared once in the palette map');
 });
 
 test('the browser theme colour palette has a single source of truth', () => {
