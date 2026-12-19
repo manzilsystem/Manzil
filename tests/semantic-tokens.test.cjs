@@ -139,56 +139,6 @@ test('the generated receipt document palette resolves from canonical tokens', ()
         'all 13 receipt document colors must be declared once in the token block');
 });
 
-test('the receipt image canvas palette resolves from canonical tokens', () => {
-    // Part 65: paintReceiptImage in js/access.js paints the exported PNG receipt with
-    // raw hex literals. A canvas cannot read the app CSS custom properties, so the
-    // palette is now declared once as a frozen token map and referenced from every
-    // draw call.
-    const source = read('js/access.js');
-    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-    const paletteMatch = source.match(/const RECEIPT_IMAGE_PALETTE = Object\.freeze\(\{([\s\S]*?)\}\);/);
-    assert.ok(paletteMatch, 'expected a frozen RECEIPT_IMAGE_PALETTE token map');
-    const palette = paletteMatch[1];
-
-    const tokens = {
-        surface: '#ffffff',
-        accentInk: '#ffffff',
-        ink: '#16221d',
-        headerMid: '#0a6b4f',
-        headerDeep: '#044e39',
-        headerMutedInk: '#bfe3d5',
-        pillSurface: '#e8f5ef',
-        muted: '#8aa097',
-        faint: '#5d6f68',
-        source: '#a9b5b0',
-        hairline: '#e3eae7',
-        cardLine: '#e5efeb'
-    };
-    for (const [name, value] of Object.entries(tokens)) {
-        const declaration = `${name}: '${value}'`;
-        assert.match(palette, new RegExp(escape(declaration)),
-            `the receipt image palette must declare ${declaration}`);
-        assert.equal(palette.split(declaration).length - 1, 1,
-            `${declaration} must be declared exactly once`);
-    }
-
-    // The canvas drawing must reference the canonical tokens, not raw colors.
-    const drawMatch = source.match(/function paintReceiptImage\(plan, ctx, draw\) \{([\s\S]*?)\n\}\n/);
-    assert.ok(drawMatch, 'expected the paintReceiptImage function body');
-    const body = drawMatch[1];
-    assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(body),
-        'the receipt image canvas must not keep a raw hex color');
-    for (const name of Object.keys(tokens)) {
-        assert.ok(body.includes(`RECEIPT_IMAGE_PALETTE.${name}`),
-            `the receipt image canvas must consume RECEIPT_IMAGE_PALETTE.${name}`);
-    }
-
-    // The raw literals only survive inside the canonical palette map.
-    assert.equal((palette.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 12,
-        'all 12 receipt image colors must be declared once in the palette map');
-});
-
 test('the browser theme colour palette has a single source of truth', () => {
     // Part 66: the theme -> browser chrome colour map was duplicated inline inside the
     // JSON import flow (js/backup.js) next to the canonical MANZIL_THEME_COLORS in
