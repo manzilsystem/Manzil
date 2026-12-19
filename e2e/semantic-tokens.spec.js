@@ -811,6 +811,21 @@ const PALETTES = [
         },
         consumers: []
     },
+    {
+        name: 'the remaining semantic literals',
+        tokens: {},
+        literals: [],
+        banned: [],
+        consumers: [],
+        consumerPatterns: [
+            ['.assistant-online-dot', /box-shadow:\s*0 0 0 3px color-mix\(in srgb, var\(--state-success\) 22%, transparent\)/],
+            ['.app-input:user-invalid:not(:focus)', /box-shadow:\s*0 0 0 1px color-mix\(in srgb, var\(--state-danger\) 18%, transparent\)/]
+        ],
+        consumerLiterals: [
+            ['.assistant-online-dot', /rgb\(52,\s*211,\s*153\)/],
+            ['.app-input:user-invalid:not(:focus)', /rgba\(251,\s*113,\s*133/]
+        ]
+    },
 ];
 
 for (const palette of PALETTES) {
