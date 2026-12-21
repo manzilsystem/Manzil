@@ -1,7 +1,11 @@
 // Generates INVENTORY.md (الجرد) straight from its sources. Nothing in the
 // output is typed by hand: every number comes from one of these reads, and each
 // section names the read it came from. A source that cannot be read is written
-// as "مش متاح" with the reason; it is never dropped and never guessed.
+// as "مش متاح" with the reason; it is never dropped and never guessed. The
+// one exception is the live site: a transient 503 is retried, and if it still
+// cannot be read the file says it could not be verified just now and repeats
+// the last version the previous inventory knew, instead of claiming the site
+// has no version.
 //
 // Sources:
 //   GitHub REST API  : merged PRs, open PRs, check runs, main head, Pages deployments, Deploy Pages runs
@@ -64,7 +68,10 @@ async function attempt(fn) {
     try {
         return { value: await fn() };
     } catch (error) {
-        return { error: String(error.message || error).slice(0, 160) };
+        return {
+            error: String(error.message || error).slice(0, 160),
+            detail: error && error.detail ? String(error.detail).slice(0, 120) : '',
+        };
     }
 }
 
@@ -155,10 +162,45 @@ async function readDeploy() {
     return { live, runs: runs.workflow_runs };
 }
 
+// الموقع المنشور بيتقرا بـ٣ محاولات: GitHub Pages بيرجّع 503 لحظي أحيانًا،
+// ومحاولة واحدة كانت بتخلّي الجرد يكتب «مش متاح» على حقيقة هو عارفها.
+const SITE_RETRY_WAITS_MS = [2000, 5000];
 async function readSite() {
-    const res = await fetch(`${SITE_URL}/version.json?inv=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status} version.json`);
-    return JSON.parse(await res.text());
+    let last = 'unknown';
+    for (let i = 0; i <= SITE_RETRY_WAITS_MS.length; i += 1) {
+        try {
+            const res = await fetch(`${SITE_URL}/version.json?inv=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' } });
+            if (res.ok) return JSON.parse(await res.text());
+            last = `HTTP ${res.status}`;
+            if (res.status < 500 && res.status !== 429) break;
+        } catch (error) {
+            last = error && error.name === 'AbortError' ? 'timeout' : String((error && error.message) || error);
+        }
+        if (i < SITE_RETRY_WAITS_MS.length) await new Promise(resolve => setTimeout(resolve, SITE_RETRY_WAITS_MS[i]));
+    }
+    const error = new Error('تعذر التحقق دلوقتي');
+    error.detail = String(last).slice(0, 80);
+    throw error;
+}
+
+// آخر نسخة معروفة من الجرد السابق: لو الموقع ما اتقراش، الجرد بينزل باللي كان
+// عارفه قبل كده بدل ما يكتب إن مفيش نسخة.
+async function readPreviousSite() {
+    const res = await fetch(`${API}/repos/${REPO}/contents/INVENTORY.md?ref=inventory`, {
+        headers: {
+            Accept: 'application/vnd.github.raw',
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}),
+        },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} INVENTORY.md@inventory`);
+    const text = await res.text();
+    const release = /release=([\w.-]+)/.exec(text) || /\((manzil-[0-9a-f]+)\)/.exec(text);
+    if (!release) return null;
+    const version = /version=([\d.]+)/.exec(text);
+    const at = /آخر توليد: ([^|]+)/.exec(text);
+    const atText = at ? at[1].trim().replace(/\s*\([^()]*\)\s*$/, '').trim() : null;
+    return { release: release[1], version: version ? version[1] : null, at: atText || null };
 }
 
 function readMigrations() {
@@ -242,13 +284,14 @@ async function readProductionState() {
 }
 
 const generatedAt = new Date();
-const [merged, open, mainHead, mainChecks, deploy, site, migrations, backups, production] = await Promise.all([
+const [merged, open, mainHead, mainChecks, deploy, site, previousSite, migrations, backups, production] = await Promise.all([
     attempt(readMerged),
     attempt(readOpen),
     attempt(() => gh(`/repos/${REPO}/commits/main`)),
     attempt(async () => checksFor((await gh(`/repos/${REPO}/commits/main`)).sha)),
     attempt(readDeploy),
     attempt(readSite),
+    attempt(readPreviousSite),
     attempt(async () => readMigrations()),
     attempt(readBackups),
     attempt(readProductionState),
@@ -257,6 +300,12 @@ const [merged, open, mainHead, mainChecks, deploy, site, migrations, backups, pr
 const lines = [];
 const push = (...l) => lines.push(...l);
 const na = (name, source) => `- ${name}: ${NA} (${source.error})`;
+// آخر نسخة معروفة من الجرد السابق، بصياغة عربية مقروءة (من غير أكواد حالة).
+const knownSite = () => {
+    const prev = previousSite && previousSite.value;
+    if (!prev || !prev.release) return 'ومفيش نسخة معروفة سابقة في الجرد';
+    return `آخر نسخة معروفة من الجرد السابق: ${prev.version ? `${prev.version} · ` : ''}${prev.release}${prev.at ? ` (جرد ${prev.at})` : ''}`;
+};
 
 // ---------- header ----------
 push('# جرد منزل (بيتولد أوتوماتيك)', '');
@@ -282,7 +331,7 @@ if (merged.value) {
 if (site.value && deploy.value) {
     push(`- الموقع بيقدم النسخة ${site.value.version} (${site.value.release}) ${liveSha && mainHead.value ? (liveSha === mainHead.value.sha ? 'وهي نفس آخر main' : `من الكوميت ${short(liveSha)} وآخر main هو ${short(mainHead.value.sha)}، يعني النشر لسه وراه`) : ''}.`);
 } else if (site.value) push(`- الموقع بيقدم ${site.value.version} (${site.value.release})؛ كوميت النشر ${NA}.`);
-else push(`- نسخة الموقع ${NA}: ${site.error}`);
+else push(`- نسخة الموقع: تعذر التحقق دلوقتي (${knownSite()}).`);
 if (migrations.value) push(`- الميجريشنز على الإنتاج (نسخة خاصة، من لقطة فحص الإنتاج على main${migrations.value.asOf ? " وقت " + fmt(migrations.value.asOf) : ""}، مش قراية لحظية): ${migrations.value.ledgerCount} مطبقة، آخرها ${migrations.value.lastFile || migrations.value.lastVersion}.`);
 else push(`- الميجريشنز ${NA}: ${migrations.error}`);
 
@@ -347,7 +396,7 @@ if (deploy.value) {
     for (const r of deploy.value.runs) push(`- Deploy Pages ${short(r.head_sha)}: ${r.status}${r.conclusion ? `/${r.conclusion}` : ''} (${fmt(r.created_at)})`);
 } else push(na('النشر', deploy));
 if (site.value) push(`- version.json على الموقع: version=${site.value.version}، release=${site.value.release}`);
-else push(na('version.json', site));
+else push(`- version.json: تعذر التحقق دلوقتي${site.detail ? ` (${site.detail})` : ''} — ${knownSite()}`);
 
 push('', '### ميجريشنز الإنتاج', LEDGER_FILE ? 'المصدر (نسخة خاصة، مش للنشر): سجل الإنتاج مقارنة بملفات supabase/migrations على main.' : 'قاعدة الإنتاج مش معروضة في النسخة العامة لأن الريبو عام. النسخة الخاصة بتتولد عند الطلب وما بتتنشرش.', '');
 if (migrations.value) {
