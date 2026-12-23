@@ -53,31 +53,64 @@ async function findLastBackup(api) {
     return found;
 }
 
-function makeApi(fetchImpl, env) {
+// نداء GitHub هنا كان مرة واحدة، فأي 503 عابر كان بيطوّح الحارس كله ويطلّع
+// فحص أحمر على main (run 51219149912 في ٢٣/١٢: HTTP 503 على /issues).
+// بقى ٣ محاولات بفاصل ٢ و٥ ثواني. القاعدة ما اتغيرتش: أي شك = مانسكّبش.
+const RETRY_DELAYS_MS = [2000, 5000];
+const RETRY_STATUS = status => status >= 500 || status === 429;
+
+function retryDelays(env, override) {
+    if (Array.isArray(override)) return override;
+    const raw = env && env.BACKUP_GUARD_RETRY_DELAYS_MS;
+    if (typeof raw === 'string' && raw.trim() !== '') {
+        const parsed = raw.split(',').map(part => Number(part.trim())).filter(Number.isFinite);
+        if (parsed.length) return parsed;
+    }
+    return RETRY_DELAYS_MS;
+}
+
+function makeApi(fetchImpl, env, overrideDelays) {
     const repo = env.GITHUB_REPOSITORY;
     const token = env.GITHUB_TOKEN;
     if (!repo || !token) throw new Error('GITHUB_REPOSITORY and GITHUB_TOKEN are required');
+    const delays = retryDelays(env, overrideDelays);
     return async (method, path, body) => {
-        const res = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, {
-            method,
-            headers: {
-                Authorization: `Bearer ${token}`,
-                Accept: 'application/vnd.github+json',
-                'Content-Type': 'application/json'
-            },
-            body: body ? JSON.stringify(body) : undefined
-        });
-        if (!res.ok) throw new Error(`GitHub API ${method} ${path} failed: HTTP ${res.status}`);
-        return res.json();
+        let lastError;
+        for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+            try {
+                const res = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, {
+                    method,
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        Accept: 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: body ? JSON.stringify(body) : undefined
+                });
+                if (res.ok) return res.json();
+                lastError = new Error(`GitHub API ${method} ${path} failed: HTTP ${res.status}`);
+                lastError.status = res.status;
+                if (!RETRY_STATUS(res.status)) throw lastError;
+            } catch (error) {
+                // خطأ شبكة أو استجابة قابلة للإعادة: نعيد المحاولة، وأي خطأ غير
+                // قابل للإعادة بيخرج فورًا زي الأول.
+                if (error !== lastError) {
+                    lastError = new Error(`GitHub API ${method} ${path} failed: ${String(error.message || error)}`);
+                }
+                if (error.status && !RETRY_STATUS(error.status)) throw lastError;
+            }
+            if (attempt < delays.length) await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+        }
+        throw lastError;
     };
 }
 
 // Gate for the scheduled backup: skip only when a real backup is clearly recent.
 // Any doubt (API error, no data) means "do not skip": a duplicate backup is
 // harmless, a skipped one is not.
-async function shouldSkipScheduledBackup({ fetchImpl, env, now = new Date() }) {
+async function shouldSkipScheduledBackup({ fetchImpl, env, now = new Date(), retryDelaysMs }) {
     try {
-        const api = makeApi(fetchImpl, env);
+        const api = makeApi(fetchImpl, env, retryDelaysMs);
         const result = evaluateBackupFreshness(await findLastBackup(api), now, SKIP_IF_NEWER_THAN_HOURS);
         const alert = typeof result.ageHours === 'number' && result.ageHours > ALERT_IF_OLDER_THAN_HOURS;
         return { skip: result.status === 'ok', alert, ...result };
@@ -86,8 +119,8 @@ async function shouldSkipScheduledBackup({ fetchImpl, env, now = new Date() }) {
     }
 }
 
-async function runGuard({ fetchImpl, env, now = new Date() }) {
-    const api = makeApi(fetchImpl, env);
+async function runGuard({ fetchImpl, env, now = new Date(), retryDelaysMs }) {
+    const api = makeApi(fetchImpl, env, retryDelaysMs);
     const result = evaluateBackupFreshness(await findLastBackup(api), now, Number(env.MAX_AGE_HOURS) || MAX_AGE_HOURS);
 
     const open = await api('GET', '/issues?state=open&per_page=100');
@@ -118,7 +151,7 @@ async function runGuard({ fetchImpl, env, now = new Date() }) {
     return { ...result, action: 'already_open' };
 }
 
-module.exports = { evaluateBackupFreshness, runGuard, shouldSkipScheduledBackup, findLastBackup, ALERT_TITLE, MAX_AGE_HOURS, BACKUP_WORKFLOW, SKIP_IF_NEWER_THAN_HOURS, ALERT_IF_OLDER_THAN_HOURS };
+module.exports = { evaluateBackupFreshness, runGuard, shouldSkipScheduledBackup, findLastBackup, ALERT_TITLE, MAX_AGE_HOURS, BACKUP_WORKFLOW, SKIP_IF_NEWER_THAN_HOURS, ALERT_IF_OLDER_THAN_HOURS, RETRY_DELAYS_MS };
 
 if (require.main === module && process.argv.includes('--gate')) {
     shouldSkipScheduledBackup({ fetchImpl: fetch, env: process.env }).then(result => {

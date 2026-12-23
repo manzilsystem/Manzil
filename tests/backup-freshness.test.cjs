@@ -77,7 +77,43 @@ test('guard stays quiet when fresh and closes a leftover alert issue', async () 
 
 test('guard surfaces API failures instead of reporting a false all-clear', async () => {
     const fetchImpl = async () => ({ ok: false, status: 500, json: async () => ({}) });
-    await assert.rejects(runGuard({ fetchImpl, env, now: NOW }), /HTTP 500/);
+    await assert.rejects(runGuard({ fetchImpl, env, now: NOW, retryDelaysMs: [0, 0] }), /HTTP 500/);
+});
+
+test('a transient 503 is retried and the guard still finishes (the 23/12 red check)', async () => {
+    const gh = fakeGitHub({ runs: [{ updated_at: hoursAgo(3) }] });
+    let failures = 1;
+    const flaky = async (url, init) => {
+        if (url.includes('/issues?') && failures > 0) {
+            failures -= 1;
+            return { ok: false, status: 503, json: async () => ({}) };
+        }
+        return gh.fetchImpl(url, init);
+    };
+    const result = await runGuard({ fetchImpl: flaky, env, now: NOW, retryDelaysMs: [0, 0] });
+    assert.equal(result.status, 'ok');
+    assert.equal(result.action, 'none');
+    assert.equal(failures, 0);
+});
+
+test('three failed attempts still fail the guard loudly (no false all-clear)', async () => {
+    let attempts = 0;
+    const fetchImpl = async () => {
+        attempts += 1;
+        return { ok: false, status: 503, json: async () => ({}) };
+    };
+    await assert.rejects(runGuard({ fetchImpl, env, now: NOW, retryDelaysMs: [0, 0] }), /HTTP 503/);
+    assert.equal(attempts, 3, 'one try plus two retries');
+});
+
+test('a 4xx that is not 429 is not retried (a bad token is not a hiccup)', async () => {
+    let attempts = 0;
+    const fetchImpl = async () => {
+        attempts += 1;
+        return { ok: false, status: 401, json: async () => ({}) };
+    };
+    await assert.rejects(runGuard({ fetchImpl, env, now: NOW, retryDelaysMs: [0, 0] }), /HTTP 401/);
+    assert.equal(attempts, 1);
 });
 
 test('guard workflow runs on its own schedule and does not depend on the backup workflow running', () => {
@@ -131,7 +167,7 @@ test('a scheduled run that catches up on a backup older than 24 hours raises a v
 
 test('gate never skips on doubt: an API error runs the backup', async () => {
     const fetchImpl = async () => ({ ok: false, status: 503, json: async () => ({}) });
-    const result = await shouldSkipScheduledBackup({ fetchImpl, env, now: NOW });
+    const result = await shouldSkipScheduledBackup({ fetchImpl, env, now: NOW, retryDelaysMs: [0, 0] });
     assert.equal(result.skip, false);
     assert.match(result.error, /HTTP 503/);
 });
@@ -142,7 +178,7 @@ test('guard CLI exits non-zero when the GitHub API fails (workflow fails, not a 
     const stub = path.join(os.tmpdir(), `fail-fetch-${process.pid}.cjs`);
     fs.writeFileSync(stub, "global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });");
     const res = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts/backup-freshness.cjs')], {
-        env: { ...process.env, GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 't', NODE_OPTIONS: `--require ${stub}` },
+        env: { ...process.env, GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 't', BACKUP_GUARD_RETRY_DELAYS_MS: '0,0', NODE_OPTIONS: `--require ${stub}` },
         encoding: 'utf8'
     });
     fs.unlinkSync(stub);
