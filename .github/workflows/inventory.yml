@@ -58,9 +58,16 @@ jobs:
           cd "$work"
           git config user.name "inventory-bot"
           git config user.email "inventory-bot@users.noreply.github.com"
-          # Skip the commit when only the generation time changed.
+          # Skip the commit when only the generation time changed — unless the stored header is
+          # older than 12 hours. With a stale header a reader cannot tell "nothing new happened"
+          # from "the job stopped running", which is the whole point of the timestamp line.
           if [ -f INVENTORY.md ] && diff <(grep -v '^آخر توليد:' INVENTORY.md) <(grep -v '^آخر توليد:' "$RUNNER_TEMP/INVENTORY.md") >/dev/null; then
-            echo "no change"; exit 0
+            last_commit=$(git log -1 --format=%ct -- INVENTORY.md 2>/dev/null || echo 0)
+            if [ $(( $(date +%s) - last_commit )) -lt 43200 ]; then
+              echo "no change and the header is fresh"
+              exit 0
+            fi
+            echo "no change, but the header is older than 12h: refreshing it"
           fi
           cp "$RUNNER_TEMP/INVENTORY.md" INVENTORY.md
           git add INVENTORY.md
