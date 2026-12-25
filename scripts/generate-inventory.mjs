@@ -203,6 +203,15 @@ async function readPreviousSite() {
     return { release: release[1], version: version ? version[1] : null, at: atText || null };
 }
 
+/** عدد ملفات الهجرة على main — بيتقرأ من الريبو، فمتاح حتى في النسخة العامة اللي مش شايفة القاعدة. */
+function countMigrationFiles() {
+    try {
+        return fs.readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith('.sql')).length;
+    } catch {
+        return null;
+    }
+}
+
 function readMigrations() {
     if (!LEDGER_FILE) throw new Error('حالة قاعدة الإنتاج مش معروضة في النسخة العامة (الريبو عام)');
     const ledger = fs.readFileSync(LEDGER_FILE, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -333,7 +342,10 @@ if (site.value && deploy.value) {
 } else if (site.value) push(`- الموقع بيقدم ${site.value.version} (${site.value.release})؛ كوميت النشر ${NA}.`);
 else push(`- نسخة الموقع: تعذر التحقق دلوقتي (${knownSite()}).`);
 if (migrations.value) push(`- الميجريشنز على الإنتاج (نسخة خاصة، من لقطة فحص الإنتاج على main${migrations.value.asOf ? " وقت " + fmt(migrations.value.asOf) : ""}، مش قراية لحظية): ${migrations.value.ledgerCount} مطبقة، آخرها ${migrations.value.lastFile || migrations.value.lastVersion}.`);
-else push(`- الميجريشنز ${NA}: ${migrations.error}`);
+else {
+    const repoFiles = countMigrationFiles();
+    push(`- الميجريشنز: ${repoFiles === null ? 'مجلد الهجرات مش موجود' : `${repoFiles} ملف على main`}، وحالة قاعدة الإنتاج ${NA} (${migrations.error}).`);
+}
 
 push('', '**إيه اللي شغال**');
 if (open.value) {
@@ -405,7 +417,13 @@ if (migrations.value) {
     push(`- آخر نسخة مطبقة: ${m.lastVersion}${m.lastFile ? ` (${m.lastFile})` : ''}`);
     push(`- ملفات مش مطبقة: ${m.pending.length ? m.pending.join('، ') : 'مفيش'}`);
     push(`- نسخ على الإنتاج بلا ملف على main: ${m.missingLocally.length ? m.missingLocally.join('، ') : 'مفيش'}`);
-} else push(na('الميجريشنز', migrations));
+} else {
+    // القاعدة مش مقروءة في النسخة العامة، لكن عدد ملفات الهجرة على main معروف من الريبو،
+    // فالسطر ما يبقاش صفر معلومة.
+    const repoFiles = countMigrationFiles();
+    push(`- ملفات الهجرة على main: ${repoFiles === null ? 'مجلد الهجرات مش موجود' : repoFiles}`);
+    push(na('المطبّق على الإنتاج', migrations));
+}
 
 push('', '### النسخ الاحتياطية', `المصدر: GET /repos/${BACKUPS_REPO}/releases (ريبو خاص، بيتقرا بتوكن النسخة الخاصة)`, '');
 if (backups.value && backups.value.length) {
