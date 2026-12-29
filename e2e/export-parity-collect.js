@@ -19,8 +19,8 @@ async function collectOutputs(page) {
  state.expenses=[];labels.forEach((m,j)=>['كهرباء','نظافة','صيانة'].forEach((c,x)=>state.expenses.push({id:'e'+j+x,month:m,title:c+' '+j,amount:100+j*(x?10:60)*(j==5?9:1),category:c,date:keys[j],cashAccountCode:'main'})));
  state.adjustments=[{id:'a1',residentId:'r1',kind:'waiver',effectiveMonth:keys[2].slice(0,7)+'-01',amount:50,reason:'حالة'}];
  renderAll();
- const names=['LandlordReport','PeriodReport','ExpensesReport','AdjustmentsReport','ResidentStatement','AnnualSummaryReport','CashForecastReport','CollectionCurveReport','CashFlowReport','ApartmentsReport','PayerBehaviorReport','ExpenseVarianceReport','PaymentMethodsReport'];
- const exps={LandlordReport:['exportToCSV'],PeriodReport:['exportPeriodReportCsv','exportPeriodReportExcel'],ExpensesReport:['exportExpensesReportCsv','exportExpensesReportExcel'],AdjustmentsReport:['exportAdjustmentsReportCsv','exportAdjustmentsReportExcel'],ResidentStatement:['exportResidentStatementCsv'],AnnualSummaryReport:['exportAnnualSummaryCsv','exportAnnualSummaryExcel'],CashForecastReport:['exportCashForecastCsv','exportCashForecastExcel'],CollectionCurveReport:['exportCollectionCurveCsv','exportCollectionCurveExcel'],CashFlowReport:['exportCashFlowCsv','exportCashFlowExcel'],ApartmentsReport:['exportApartmentsCsv','exportApartmentsExcel'],PayerBehaviorReport:['exportPayerBehaviorCsv','exportPayerBehaviorExcel'],ExpenseVarianceReport:['exportExpenseVarianceCsv','exportExpenseVarianceExcel'],PaymentMethodsReport:['exportPaymentMethodsCsv','exportPaymentMethodsExcel']};
+ const names=['LandlordReport','PeriodReport','CollectionsReport','ExpensesReport','AdjustmentsReport','ResidentStatement','AnnualSummaryReport','CashForecastReport','CollectionCurveReport','CashFlowReport','ApartmentsReport','PayerBehaviorReport','ExpenseVarianceReport','PaymentMethodsReport'];
+ const exps={LandlordReport:['exportToCSV'],PeriodReport:['exportPeriodReportCsv','exportPeriodReportExcel'],CollectionsReport:['exportCollectionsCsv','exportCollectionsExcel'],ExpensesReport:['exportExpensesReportCsv','exportExpensesReportExcel'],AdjustmentsReport:['exportAdjustmentsReportCsv','exportAdjustmentsReportExcel'],ResidentStatement:['exportResidentStatementCsv'],AnnualSummaryReport:['exportAnnualSummaryCsv','exportAnnualSummaryExcel'],CashForecastReport:['exportCashForecastCsv','exportCashForecastExcel'],CollectionCurveReport:['exportCollectionCurveCsv','exportCollectionCurveExcel'],CashFlowReport:['exportCashFlowCsv','exportCashFlowExcel'],ApartmentsReport:['exportApartmentsCsv','exportApartmentsExcel'],PayerBehaviorReport:['exportPayerBehaviorCsv','exportPayerBehaviorExcel'],ExpenseVarianceReport:['exportExpenseVarianceCsv','exportExpenseVarianceExcel'],PaymentMethodsReport:['exportPaymentMethodsCsv','exportPaymentMethodsExcel']};
  const res={};
  const run=async(label,fn)=>{cap.length=0;try{await fn()}catch(e){cap.push(['err',String(e.message).slice(0,80)])}res[label]=cap.slice()};
  // pick the first resident for statement
@@ -43,7 +43,7 @@ async function collectOutputs(page) {
         const pdfExports = ['exportLandlordReportPdf', 'exportPeriodReportPdf', 'exportExpensesReportPdf', 'exportAdjustmentsReportPdf',
             'exportResidentStatementPdf', 'exportUnitReportPdf', 'exportAnnualSummaryPdf', 'exportCashForecastPdf', 'exportCollectionCurvePdf',
             'exportCashFlowPdf', 'exportApartmentsPdf', 'exportPayerBehaviorPdf', 'exportExpenseVariancePdf', 'exportPaymentMethodsPdf',
-            'exportArrearsPdf', 'exportAuditLogPdf', 'exportOperatingProfitPdf', 'exportOwnerStatementsPdf'];
+            'exportArrearsPdf', 'exportAuditLogPdf', 'exportOperatingProfitPdf', 'exportOwnerStatementsPdf', 'exportCollectionsPdf'];
         for (const name of pdfExports) {
             pdfHtml.length = 0;
             await run('pdf-' + name, async () => { await window[name](); cap.push(['html', pdfHtml.join('\n#####\n')]); });

@@ -13,11 +13,12 @@ let landlordReportCashAccountFilter = '';
 let landlordReportPaymentMethodFilter = '';
 let landlordReportResidentFilter = '';
 
-const REPORT_TABS = ['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'apartments', 'monthlyClose', 'arrears', 'audit', 'operatingProfit'];
+const REPORT_TABS = ['landlord', 'period', 'cashflow', 'collections', 'expenses', 'adjustments', 'statement', 'apartments', 'monthlyClose', 'arrears', 'audit', 'operatingProfit'];
 const REPORT_PANEL_IDS = {
     landlord: 'landlordReportPrint',
     period: 'periodReportCard',
     cashflow: 'cashFlowPanel',
+    collections: 'collectionsPanel',
     expenses: 'expensesReportCard',
     adjustments: 'adjustmentsReportCard',
     statement: 'residentStatementCard',
@@ -31,6 +32,7 @@ const REPORT_OUTPUT_BUTTON_IDS = {
     landlord: 'reportPrintBtn',
     period: 'periodReportPrintBtn',
     cashflow: 'cashFlowPrintBtn',
+    collections: 'collectionsPrintBtn',
     expenses: 'expensesReportPrintBtn',
     adjustments: 'adjustmentsReportPrintBtn',
     statement: 'statementPrintBtn',
@@ -73,9 +75,10 @@ function clearReportModelCache() {
   REPORT_MODEL_CACHE_LOCAL.clear();
 }
 
-const REPORT_PURPOSE_FILTER_IDS = ['landlordReportPurpose', 'periodReportPurpose', 'statementPurpose'];
-const REPORT_CASH_ACCOUNT_FILTER_IDS = ['landlordReportCashAccount', 'periodReportCashAccount', 'expensesReportCashAccount'];
-const REPORT_RESIDENT_FILTER_IDS = ['landlordReportResident', 'periodReportResident', 'adjustmentsReportResident'];
+const REPORT_PURPOSE_FILTER_IDS = ['landlordReportPurpose', 'periodReportPurpose', 'statementPurpose', 'collectionsPurpose'];
+const REPORT_CASH_ACCOUNT_FILTER_IDS = ['landlordReportCashAccount', 'periodReportCashAccount', 'expensesReportCashAccount', 'collectionsCashAccount'];
+const REPORT_RESIDENT_FILTER_IDS = ['landlordReportResident', 'periodReportResident', 'adjustmentsReportResident', 'collectionsResident'];
+const REPORT_PAYMENT_METHOD_FILTER_IDS = ['landlordReportPaymentMethod', 'collectionsPaymentMethod'];
 
 // Which side of the cash line every report is on. tests/report-basis-guard.test.cjs fails when a report tab is
 // missing here, so a new report must be classified before it ships.
@@ -108,6 +111,7 @@ const REPORT_BASIS = Object.freeze({
     landlord: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     period: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     cashflow: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، وعمود التاريخ للعرض فقط' },
+    collections: { kind: 'cash', basis: 'cash-due-month', note: 'كل حركة دخل الخزنة في الفترة، محسوبة على شهر الاستحقاق المكتوب على الحركة مش يوم الدفع، زي تقرير الخزنة الرئيسي' },
     expenses: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
     expenseVariance: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، والمقارنة شهرية: متوسط الشهر في الفترة مقابل متوسط الشهر في نافذة المقارنة' },
     paymentMethods: { kind: 'cash', basis: 'cash-due-month', note: 'محسوب على الشهر المسجّل عليه مش تاريخ الدفع أو الصرف، زي تقرير الخزنة الرئيسي' },
@@ -276,11 +280,13 @@ function populateReportPaymentMethodFilters() {
     const options = Object.keys(labels)
         .map(code => `<option value="${esc(code)}">${esc(reportPaymentMethodLabel(code))}</option>`)
         .join('');
-    const select = /** @type {HTMLSelectElement | null} */ (document.getElementById('landlordReportPaymentMethod'));
-    if (!select) return;
-    const selected = normalizeReportPaymentMethodFilter(select.value || '');
-    select.innerHTML = '<option value="">كل الطرق</option>' + options;
-    select.value = selected;
+    REPORT_PAYMENT_METHOD_FILTER_IDS.forEach(id => {
+        const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
+        if (!select) return;
+        const selected = normalizeReportPaymentMethodFilter(select.value || '');
+        select.innerHTML = '<option value="">كل الطرق</option>' + options;
+        select.value = selected;
+    });
 }
 
 function getReportResident(residentFilter) {
@@ -344,6 +350,16 @@ const REPORT_FILTER_DESCRIPTORS = {
         { id: 'cashFlowTo', label: 'إلى شهر' },
         { id: 'cashFlowCashAccount', label: 'الصندوق', text: reportCashAccountFilterLabel },
         { id: 'cashFlowComparison', label: 'المقارنة', text: reportComparisonModeLabel }
+    ],
+    collections: [
+        { id: 'collectionsFrom', label: 'من شهر' },
+        { id: 'collectionsTo', label: 'إلى شهر' },
+        { id: 'collectionsResident', label: 'الشقة', text: reportResidentFilterLabel },
+        { id: 'collectionsPurpose', label: 'غرض التحصيل', text: reportPurposeFilterLabel },
+        { id: 'collectionsCashAccount', label: 'الصندوق', text: reportCashAccountFilterLabel },
+        { id: 'collectionsPaymentMethod', label: 'طريقة الدفع', text: reportPaymentMethodFilterLabel },
+        { id: 'collectionsBasis', label: 'الأساس', text: value => value === 'paid-date' ? 'يوم الدفع الفعلي' : 'شهر الاستحقاق' },
+        { id: 'collectionsSearch', label: 'البحث' }
     ],
     expenses: [
         { id: 'expensesReportFrom', label: 'من شهر' },
@@ -1143,7 +1159,7 @@ function getPrintPaper() {
  * body class themselves; a print started from the browser menu never did, and the page came out
  * empty under the building title.
  */
-const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportCard', 'expensesReportCard', 'adjustmentsReportCard', 'residentStatementCard', 'ownerStatementsPanel',
+const PRINTABLE_REPORT_BLOCKS = ['landlordReportPrint', 'periodReportCard', 'collectionsPanel', 'expensesReportCard', 'adjustmentsReportCard', 'residentStatementCard', 'ownerStatementsPanel',
     'cashFlowPanel', 'arrearsPanel', 'apartmentsPanel', 'paymentBehaviorPanel', 'expenseVariancePanel', 'paymentMethodsPanel',
     'monthlyClosePanel'];
 
@@ -1412,6 +1428,95 @@ function invalidateExpensesReportIfStale() {
     );
     if (signature !== expensesReportSignature) {
         clearExpensesReportPreview('تغيّرت البيانات — جارٍ تحديث التقرير.');
+    }
+}
+
+let collectionsReportSnapshot = null;
+let collectionsReportSignature = '';
+
+/** مفتاح أساس تقرير التحصيل: شهر الاستحقاق (زي الخزنة الرئيسي) أو يوم الدفع الفعلي. */
+const COLLECTIONS_BASIS_LABELS = { 'due-month': 'شهر الاستحقاق', 'paid-date': 'يوم الدفع الفعلي' };
+
+function normalizeCollectionsBasis(value) {
+    return String(value || '').trim() === 'paid-date' ? 'paid-date' : 'due-month';
+}
+
+function collectionsBasisLabel(value) {
+    return COLLECTIONS_BASIS_LABELS[normalizeCollectionsBasis(value)];
+}
+
+function getCollectionsSearchValue() {
+    if (typeof document === 'undefined') return '';
+    const input = /** @type {HTMLInputElement | null} */ (document.getElementById('collectionsSearch'));
+    return String(input?.value || '').trim();
+}
+
+function populateCollectionsReportFilters(months, current = getCurrentMonth()) {
+    const list = Array.isArray(months) ? months : [];
+    if (!list.length) return;
+    const currentKey = monthLabelToKey(current) || '';
+    const defaultFrom = currentKey ? (getStatementMonthLabel(shiftStatementMonthKey(currentKey, -5)) || current) : current;
+    const defaults = { collectionsFrom: defaultFrom, collectionsTo: current };
+    ['collectionsFrom', 'collectionsTo'].forEach(id => {
+        const select = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
+        if (!select) return;
+        const previousValue = select.value;
+        select.innerHTML = list.map(month => `<option value="${esc(month)}">${esc(displayMonth(month))}</option>`).join('');
+        const currentValue = previousValue || defaults[id];
+        select.value = list.includes(currentValue) ? currentValue : defaults[id];
+    });
+}
+
+function getCollectionsReportSignature(fromMonth, toMonth, filters = {}) {
+    const labels = new Set([fromMonth, toMonth]);
+    const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
+    keys.forEach(key => labels.add(getStatementMonthLabel(key)));
+    [fromMonth, toMonth].forEach(label => { const key = monthLabelToKey(label); if (key) keys.add(key); });
+    return JSON.stringify([
+        state.buildingName || '',
+        resolveManagerName(''),
+        (state.income || []).filter(item => labels.has(item.month)),
+        String(filters.resident || '').trim(),
+        String(filters.purpose || '').trim(),
+        String(filters.cashAccount || '').trim(),
+        String(filters.paymentMethod || '').trim(),
+        normalizeCollectionsBasis(filters.basis),
+        String(filters.search || '').trim()
+    ]);
+}
+
+function setCollectionsReportActionsEnabled(enabled) {
+    ['collectionsPrintBtn', 'collectionsPdfBtn', 'collectionsCsvBtn', 'collectionsExcelBtn'].forEach(id => {
+        const button = /** @type {HTMLButtonElement} */ (document.getElementById(id));
+        setReportExportButtonEnabled(button, enabled);
+    });
+    markReportPreviewStale('collectionsPreview', !enabled);
+    syncReportNavStatus();
+}
+
+function clearCollectionsReportPreview(message) {
+    reportPreviewDestroyChart('collectionsReportChart');
+    collectionsReportSnapshot = null;
+    collectionsReportSignature = '';
+    setCollectionsReportActionsEnabled(false);
+    const preview = document.getElementById('collectionsPreview');
+    if (preview) preview.innerHTML = `<p class="report-preview-empty">${esc(message)}</p>`;
+}
+
+function invalidateCollectionsReportPreview() {
+    if (!collectionsReportSnapshot) return;
+    clearCollectionsReportPreview('تغيّرت الفترة أو الفلتر — جارٍ تحديث التقرير.');
+}
+
+function invalidateCollectionsReportIfStale() {
+    if (!collectionsReportSnapshot) return;
+    const signature = getCollectionsReportSignature(
+        collectionsReportSnapshot.fromMonth,
+        collectionsReportSnapshot.toMonth,
+        collectionsReportSnapshot.filters
+    );
+    if (signature !== collectionsReportSignature) {
+        clearCollectionsReportPreview('تغيّرت البيانات — جارٍ تحديث التقرير.');
     }
 }
 
@@ -2408,6 +2513,7 @@ const REPORT_TEMPLATE_TABS = {
     landlord: { preset: '', apply: () => invalidateLandlordReportPreview() },
     period: { preset: 'periodReportPreset', apply: () => applyPeriodReportPreset(), range: () => onPeriodReportRangeChange() },
     cashflow: { preset: 'cashFlowPreset', apply: () => applyCashFlowPreset(), range: () => onCashFlowRangeChange() },
+    collections: { preset: 'collectionsPreset', apply: () => applyCollectionsPreset(), range: () => onCollectionsRangeChange() },
     expenses: { preset: '', apply: () => invalidateExpensesReportPreview() },
     adjustments: { preset: '', apply: () => invalidateAdjustmentsReportPreview() },
     statement: { preset: '', apply: () => invalidateResidentStatementPreview() },
@@ -2467,4 +2573,4 @@ function initReportTemplatesUI() {
     });
 }
 
-const REPORT_LIVE_TABS = ['landlord', 'period', 'cashflow', 'expenses', 'adjustments', 'statement', 'apartments'];
+const REPORT_LIVE_TABS = ['landlord', 'period', 'cashflow', 'collections', 'expenses', 'adjustments', 'statement', 'apartments'];
