@@ -3120,7 +3120,8 @@ function renderCollectionsReportHtml(report) {
                 { label: 'إجمالي التحصيل', cents: totals.totalCents, tone: 'emerald' },
                 { label: 'عدد الحركات', text: fmtNum(totals.count) },
                 { label: 'متوسط الحركة', cents: totals.averageCents },
-                { label: 'شقق دفعت', text: fmtNum(totals.residentsCount) }
+                // الرقم لوحده (٥) بيتقرأ صفر على الشاشة، فبنكتب الوحدة جنبه.
+                { label: 'شقق دفعت', text: fmtNum(totals.residentsCount) + ' شقق' }
             ], true)}
             ${collectionsPrintLayout() !== 'summary' ? renderSheetBlock('تفاصيل التحصيلات',
                 ['التاريخ', 'رقم الإيصال', 'الشقة', 'المالك', 'شهر الاستحقاق', 'الغرض', 'الصندوق', 'طريقة الدفع', 'المبلغ', 'ملاحظات'],
@@ -3271,7 +3272,7 @@ function renderCollectionsReportPdfHtmlBody(report) {
         { label: 'إجمالي التحصيل', cents: totals.totalCents, tone: 'emerald' },
         { label: 'عدد الحركات', text: fmtNum(totals.count) },
         { label: 'متوسط الحركة', cents: totals.averageCents },
-        { label: 'شقق دفعت', text: fmtNum(totals.residentsCount) }
+        { label: 'شقق دفعت', text: fmtNum(totals.residentsCount) + ' شقق' }
     ];
     const filtersLine = collectionsFiltersLine(report);
     const generatedAtLabel = reportPdfDate(report.generatedAt);
