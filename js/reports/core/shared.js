@@ -358,7 +358,8 @@ const REPORT_FILTER_DESCRIPTORS = {
         { id: 'collectionsPurpose', label: 'غرض التحصيل', text: reportPurposeFilterLabel },
         { id: 'collectionsCashAccount', label: 'الصندوق', text: reportCashAccountFilterLabel },
         { id: 'collectionsPaymentMethod', label: 'طريقة الدفع', text: reportPaymentMethodFilterLabel },
-        { id: 'collectionsBasis', label: 'الأساس', text: value => value === 'paid-date' ? 'يوم الدفع الفعلي' : 'شهر الاستحقاق' },
+        // الأساس الافتراضي (شهر الاستحقاق) مش فلتر شغال: مالوش شريحة، فشريط الفلاتر مايفتحش لوحده على الموبايل.
+        { id: 'collectionsBasis', label: 'الأساس', text: value => value === 'paid-date' ? 'يوم الدفع الفعلي' : '' },
         { id: 'collectionsSearch', label: 'البحث' }
     ],
     expenses: [
