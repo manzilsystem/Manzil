@@ -1694,14 +1694,15 @@ test('the grouped index keeps every report, description and open action', async 
       open: item.querySelector('.report-index-open')?.textContent.trim()
     })));
 
-    expect(cards.map(card => card.tab)).toEqual(['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance',
+    expect(cards.map(card => card.tab)).toEqual(['landlord', 'period', 'cashflow', 'collections', 'expenses', 'expenseVariance',
       'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'operatingProfit', 'audit']);
-    expect(cards.map(card => card.group)).toEqual(['financial', 'financial', 'financial', 'financial', 'financial', 'financial',
+    expect(cards.map(card => card.group)).toEqual(['financial', 'financial', 'financial', 'financial', 'financial', 'financial', 'financial',
       'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review', 'review']);
     const expected = {
       landlord: { title: 'الملخص المالي الشهري', badge: 'شهري', icon: 'fa-file-invoice-dollar' },
       period: { title: 'تقرير الفترة', badge: 'فترة', icon: 'fa-calendar-days' },
       cashflow: { title: 'تقرير الخزنة الرئيسي', badge: 'تحليل', icon: 'fa-chart-line' },
+      collections: { title: 'تقرير التحصيل', badge: 'فترة', icon: 'fa-hand-holding-dollar' },
       expenses: { title: 'تحليل المصروفات', badge: 'تحليل', icon: 'fa-chart-pie' },
       statement: { title: 'كشف حساب المالك', badge: 'كشف', icon: 'fa-file-invoice' },
       ownerStatements: { title: 'كشوف حسابات الملاك', badge: 'كشف', icon: 'fa-address-book' },
