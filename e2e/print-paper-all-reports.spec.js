@@ -9,6 +9,7 @@ const REPORT_STEPS = {
     landlord: { gen: 'generateLandlordReport()', print: 'printLandlordReport()' },
     period: { gen: 'generatePeriodReport()', print: 'printPeriodReport()' },
     cashflow: { gen: 'generateCashFlowReport()', print: 'printCashFlowReport()' },
+    collections: { gen: 'generateCollectionsReport()', print: 'printCollectionsReport()' },
     expenses: { gen: 'generateExpensesReport()', print: 'printExpensesReport()' },
     adjustments: { gen: 'generateAdjustmentsReport()', print: 'printAdjustmentsReport()' },
     statement: { gen: "document.getElementById('statementResidentSelect').value = 'r1'; generateResidentStatement()", print: 'printResidentStatement()' },
