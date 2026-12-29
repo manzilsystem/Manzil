@@ -74,6 +74,16 @@ function clearReportFilters(tab) {
             setReportFilterControlValue('cashFlowPreset', '6');
             applyCashFlowPreset();
             break;
+        case 'collections':
+            setReportFilterControlValue('collectionsPreset', '6');
+            setReportFilterControlValue('collectionsResident', '');
+            setReportFilterControlValue('collectionsPurpose', '');
+            setReportFilterControlValue('collectionsCashAccount', '');
+            setReportFilterControlValue('collectionsPaymentMethod', '');
+            setReportFilterControlValue('collectionsBasis', 'due-month');
+            setReportFilterControlValue('collectionsSearch', '');
+            applyCollectionsPreset();
+            break;
         case 'expenses':
             setReportFilterControlValue('expensesReportFrom', range.from);
             setReportFilterControlValue('expensesReportTo', range.to);
@@ -745,6 +755,7 @@ function applyPrintPaper(size) {
 /** The extended and insights reports print through a body class instead of a block id, so each body
  *  class names the block it puts on paper. */
 const PRINT_BODY_TARGETS = {
+    'print-collections': 'collectionsPanel',
     'print-cashflow': 'cashFlowPanel',
     'print-apartments': 'apartmentsPanel',
     'print-arrears': 'arrearsPanel',
@@ -770,6 +781,7 @@ const PRINTABLE_REPORT_TARGETS = {
     generateLandlordReport: 'landlordReportPrint',
     generatePeriodReport: 'periodReportCard',
     generateExpensesReport: 'expensesReportCard',
+    generateCollectionsReport: 'collectionsPanel',
     generateAdjustmentsReport: 'adjustmentsReportCard',
     generateResidentStatement: 'residentStatementCard',
     printResidentStatement: 'residentStatementCard',
@@ -2851,6 +2863,593 @@ async function exportExpensesReportPdf() {
     );
 }
 
+// ===== تقرير التحصيل =====
+// سطر لكل حركة دخل الخزنة في الفترة، بفلاتر الشقة والغرض والصندوق وطريقة الدفع.
+// الأساس الافتراضي شهر الاستحقاق (زي تقرير الخزنة الرئيسي)، ويوم الدفع الفعلي مفتاح تاني
+// بيعلن نفسه على وش التقرير ومايتجمعش مع الأول.
+
+function getCollectionsReportSelection() {
+    const fromSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('collectionsFrom'));
+    const toSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('collectionsTo'));
+    return { from: String(fromSelect?.value || ''), to: String(toSelect?.value || '') };
+}
+
+function getCollectionsReportFilters() {
+    return {
+        resident: typeof normalizeReportResidentFilter === 'function'
+            ? normalizeReportResidentFilter(String(/** @type {HTMLSelectElement | null} */ (document.getElementById('collectionsResident'))?.value || ''))
+            : '',
+        purpose: typeof getReportPurposeFilter === 'function' ? getReportPurposeFilter('collectionsPurpose') : '',
+        cashAccount: getReportCashAccountFilter('collectionsCashAccount'),
+        paymentMethod: typeof getReportPaymentMethodFilter === 'function' ? getReportPaymentMethodFilter('collectionsPaymentMethod') : '',
+        basis: typeof normalizeCollectionsBasis === 'function'
+            ? normalizeCollectionsBasis(String(/** @type {HTMLSelectElement | null} */ (document.getElementById('collectionsBasis'))?.value || ''))
+            : 'due-month',
+        search: typeof getCollectionsSearchValue === 'function' ? getCollectionsSearchValue() : ''
+    };
+}
+
+function collectionsDateLabel(value) {
+    if (!value) return '—';
+    const label = typeof formatDate === 'function' ? formatDate(value) : '';
+    return label || '—';
+}
+
+/** مفتاح شهر الحركة من تاريخ الدفع (ISO): أول ٧ حروف «YYYY-MM» بلا أي تحويل توقيت. */
+function collectionsDateMonth(value) {
+    const text = String(value || '').trim();
+    return /^\d{4}-\d{2}/.test(text) ? text.slice(0, 7) : '';
+}
+
+function collectionsReceiptNo(payment) {
+    if (typeof receiptNumberFor !== 'function') return null;
+    try { return receiptNumberFor(payment?.id) || null; } catch (_) { return null; }
+}
+
+function collectionsSearchMatches(payment, resident, receiptNo, needle) {
+    if (!needle) return true;
+    const haystack = [
+        payment?.notes || '',
+        resident?.name || '',
+        resident?.apartmentNumber || '',
+        receiptNo ? String(receiptNo) : '',
+        String(payment?.amount ?? ''),
+        collectionsDateLabel(payment?.date)
+    ].join(' ').toLowerCase();
+    return haystack.includes(needle);
+}
+
+function buildCollectionsReport(fromMonth, toMonth, filters) {
+    const f = filters || {};
+    const cacheKey = ['collections', fromMonth, toMonth, f.resident || '', f.purpose || '', f.cashAccount || '',
+        f.paymentMethod || '', typeof normalizeCollectionsBasis === 'function' ? normalizeCollectionsBasis(f.basis) : 'due-month', f.search || ''].join('|');
+    return getCachedReportModel(cacheKey, () => _buildCollectionsReport(fromMonth, toMonth, f), () => true);
+}
+
+function _buildCollectionsReport(fromMonth, toMonth, filters) {
+    const keys = buildPeriodMonthKeys(fromMonth, toMonth);
+    if (!keys) return null;
+    const basis = typeof normalizeCollectionsBasis === 'function' ? normalizeCollectionsBasis(filters.basis) : 'due-month';
+    const monthLabels = new Set(keys.map(key => getStatementMonthLabel(key)));
+    const monthKeyPrefixes = new Set(keys.map(key => String(key).slice(0, 7)));
+    const normalizedCashAccount = normalizeReportCashAccountFilter(filters.cashAccount || '');
+    const normalizedResident = filters.resident || '';
+    const normalizedPurpose = filters.purpose || '';
+    const normalizedMethod = filters.paymentMethod || '';
+    const needle = String(filters.search || '').trim().toLowerCase();
+    const residents = typeof buildResidentIndex === 'function' ? buildResidentIndex() : new Map();
+    const residentOf = payment => residents.get(String(payment?.residentId || '')) || null;
+
+    let income = (state.income || []).filter(payment => {
+        if (basis === 'paid-date') {
+            const monthKey = collectionsDateMonth(payment?.date);
+            return monthKey ? monthKeyPrefixes.has(monthKey) : monthLabels.has(payment?.month);
+        }
+        return monthLabels.has(payment?.month);
+    });
+    income = filterReportIncome(income, normalizedPurpose, normalizedCashAccount, normalizedMethod, normalizedResident);
+    if (needle) {
+        income = income.filter(payment => collectionsSearchMatches(payment, residentOf(payment), collectionsReceiptNo(payment), needle));
+    }
+
+    const rows = income.map(payment => {
+        const resident = residentOf(payment);
+        const receiptNo = collectionsReceiptNo(payment);
+        return {
+            id: String(payment.id || ''),
+            date: payment.date || '',
+            dateLabel: collectionsDateLabel(payment.date),
+            monthKey: collectionsDateMonth(payment.date),
+            receiptNo,
+            receiptLabel: receiptNo ? String(receiptNo) : '—',
+            apartment: String(resident?.apartmentNumber || '').trim(),
+            residentName: String(resident?.name || '').trim() || '—',
+            residentId: String(payment.residentId || ''),
+            month: String(payment.month || ''),
+            purposeCode: String(payment.purposeCode || '').trim() || 'subscription',
+            purposeLabel: reportPurposeLabel(payment.purposeCode),
+            fundLabel: reportCashAccountLabel(payment.cashAccountCode),
+            methodLabel: payment.paymentMethod ? reportPaymentMethodLabel(payment.paymentMethod) : 'غير محدد',
+            amountCents: toCents(payment.amount),
+            notes: String(payment.notes || '').trim()
+        };
+    });
+
+    const totalCents = rows.reduce((sum, row) => sum + row.amountCents, 0);
+    const residentsCount = new Set(rows.map(row => row.residentId).filter(Boolean)).size;
+    const group = (list, labelOf) => {
+        const buckets = new Map();
+        list.forEach(row => {
+            const label = labelOf(row);
+            const bucket = buckets.get(label) || { label, count: 0, cents: 0 };
+            bucket.count += 1;
+            bucket.cents += row.amountCents;
+            buckets.set(label, bucket);
+        });
+        return typeof withIntegerShares === 'function'
+            ? withIntegerShares(Array.from(buckets.values()).sort((a, b) => b.cents - a.cents), totalCents)
+            : Array.from(buckets.values());
+    };
+
+    const monthRows = keys.map(key => {
+        const label = getStatementMonthLabel(key);
+        const prefix = String(key).slice(0, 7);
+        const monthRowsForPeriod = rows.filter(row => (basis === 'paid-date' ? row.monthKey === prefix : row.month === label));
+        return {
+            month: label,
+            count: monthRowsForPeriod.length,
+            cents: monthRowsForPeriod.reduce((sum, row) => sum + row.amountCents, 0),
+            share: null
+        };
+    });
+    if (typeof getIntegerShares === 'function') {
+        const shares = getIntegerShares(monthRows.map(row => row.cents), totalCents);
+        monthRows.forEach((row, index) => { row.share = shares[index]; });
+    }
+
+    const residentRows = group(rows, row => (row.apartment ? `شقة ${row.apartment} · ${row.residentName}` : row.residentName))
+        .map(item => ({ ...item }));
+
+    const sorted = rows.slice().sort((a, b) => {
+        const aTime = Date.parse(a.date) || 0;
+        const bTime = Date.parse(b.date) || 0;
+        if (bTime !== aTime) return bTime - aTime;
+        return String(a.apartment || '').localeCompare(String(b.apartment || ''), 'ar', { numeric: true });
+    });
+
+    return {
+        fromMonth,
+        toMonth,
+        basis,
+        basisLabel: typeof collectionsBasisLabel === 'function' ? collectionsBasisLabel(basis) : basis,
+        filters: {
+            resident: normalizedResident,
+            purpose: normalizedPurpose,
+            cashAccount: normalizedCashAccount,
+            paymentMethod: normalizedMethod,
+            basis,
+            search: needle
+        },
+        filtersLabel: {
+            resident: reportResidentFilterLabel(normalizedResident),
+            purpose: reportPurposeFilterLabel(normalizedPurpose),
+            cashAccount: reportCashAccountFilterLabel(normalizedCashAccount),
+            paymentMethod: reportPaymentMethodFilterLabel(normalizedMethod),
+            search: needle
+        },
+        totals: {
+            totalCents,
+            count: rows.length,
+            averageCents: rows.length ? Math.round(totalCents / rows.length) : 0,
+            residentsCount
+        },
+        purposes: group(rows, row => row.purposeLabel),
+        methods: group(rows, row => row.methodLabel),
+        funds: group(rows, row => row.fundLabel),
+        months: monthRows,
+        residents: residentRows,
+        list: sorted,
+        rangeLabel: `${fromMonth} – ${toMonth}`,
+        generatedAt: new Date().toISOString()
+    };
+}
+
+function collectionsFiltersLine(report) {
+    const parts = [];
+    if (report.filters.resident) parts.push('الشقة: ' + report.filtersLabel.resident);
+    if (report.filters.purpose) parts.push('الغرض: ' + report.filtersLabel.purpose);
+    if (report.filters.cashAccount) parts.push('الصندوق: ' + report.filtersLabel.cashAccount);
+    if (report.filters.paymentMethod) parts.push('طريقة الدفع: ' + report.filtersLabel.paymentMethod);
+    if (report.filters.search) parts.push('بحث: ' + report.filters.search);
+    return parts.join(' • ');
+}
+
+/** ترتيب ورقة التحصيل المطبوعة: 'both' = التفصيل سطر لكل إيصال ثم ملخص لكل شقة (اختيار محمد، ٢٩/١٢)،
+ *  و'detail' أو 'summary' بديلين جاهزين لو طلب يقلبها بعدين — التغيير من هنا من غير إعادة بناء. */
+const COLLECTIONS_PRINT_LAYOUT = 'both';
+
+function collectionsPrintLayout() {
+    return ['both', 'detail', 'summary'].includes(COLLECTIONS_PRINT_LAYOUT) ? COLLECTIONS_PRINT_LAYOUT : 'both';
+}
+
+function renderCollectionsReportHtml(report) {
+    const totals = report.totals;
+    const money = cents => fmtMoney(cents / 100);
+    const shareRows = items => items.map(item => [
+        esc(item.label), fmtNum(item.count),
+        item.share === null || item.share === undefined ? '—' : fmtNum(item.share) + '٪',
+        money(item.cents)
+    ]);
+    const detailRows = report.list.map(row => [
+        esc(row.dateLabel),
+        esc(row.receiptLabel),
+        esc(row.apartment ? 'شقة ' + toArabicDigits(row.apartment) : '—'),
+        esc(row.residentName),
+        esc(displayMonth(row.month)),
+        esc(row.purposeLabel),
+        esc(row.fundLabel),
+        esc(row.methodLabel),
+        money(row.amountCents),
+        esc(row.notes || '—')
+    ]);
+    const residentRows = report.residents.map(item => [
+        esc(item.label), fmtNum(item.count),
+        item.share === null || item.share === undefined ? '—' : fmtNum(item.share) + '٪',
+        money(item.cents)
+    ]);
+    const monthRows = report.months.map(row => [
+        esc(displayMonth(row.month)), fmtNum(row.count), money(row.cents),
+        row.share === null || row.share === undefined ? '—' : fmtNum(row.share) + '٪'
+    ]);
+    const filtersLine = collectionsFiltersLine(report);
+    const paidDateBasis = report.basis === 'paid-date';
+    const chartHasData = reportPreviewChartHasData(report.purposes.map(item => item.cents));
+    const topPurpose = report.purposes[0] || null;
+    return `
+        <div class="report-preview-flow">
+            ${renderReportHeader('تقرير التحصيل · ' + (state.buildingName || 'العمارة'), [
+                'الفترة ' + esc(displayMonth(report.fromMonth)) + ' – ' + esc(displayMonth(report.toMonth)) +
+                    ' • الأساس: ' + esc(report.basisLabel),
+                paidDateBasis ? 'الأساس هنا يوم الدفع الفعلي، مش شهر الاستحقاق — رقم مختلف عن تقرير الخزنة الرئيسي عن قصد.' : '',
+                filtersLine,
+                'تم الإنشاء ' + esc(reportPrintedAtLabel())
+            ], paidDateBasis
+                ? { question: 'الفترة دي دخل الخزنة كام، ومنين، وبأي طريقة دفع؟' }
+                : { basisId: 'collections', question: 'الفترة دي دخل الخزنة كام، ومنين، وبأي طريقة دفع؟' })}
+            ${renderReportStatTiles([
+                { label: 'إجمالي التحصيل', cents: totals.totalCents, tone: 'emerald' },
+                { label: 'عدد الحركات', text: fmtNum(totals.count) },
+                { label: 'متوسط الحركة', cents: totals.averageCents },
+                // الرقم لوحده (٥) بيتقرأ صفر على الشاشة، فبنكتب الوحدة جنبه.
+                { label: 'شقق دفعت', text: fmtNum(totals.residentsCount) + ' شقق' }
+            ], true)}
+            ${collectionsPrintLayout() !== 'summary' ? renderSheetBlock('تفاصيل التحصيلات',
+                ['التاريخ', 'رقم الإيصال', 'الشقة', 'المالك', 'شهر الاستحقاق', 'الغرض', 'الصندوق', 'طريقة الدفع', 'المبلغ', 'ملاحظات'],
+                detailRows, {
+                    empty: 'لا توجد تحصيلات مطابقة للفلاتر.',
+                    numeric: [8],
+                    tableClass: 'statement-table',
+                    foot: ['الإجمالي', '', '', '', '', '', '', fmtNum(totals.count) + ' حركة', money(totals.totalCents), '']
+                }) : ''}
+            ${collectionsPrintLayout() !== 'detail' ? renderSheetBlock('ملخص لكل شقة', ['الشقة', 'عدد الحركات', 'النسبة', 'إجمالي التحصيل'], residentRows, {
+                empty: 'لا توجد تحصيلات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
+                foot: ['الإجمالي', fmtNum(totals.count), totals.totalCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.totalCents)]
+            }) : ''}
+            ${renderSheetBlock('التحصيل حسب الغرض', ['الغرض', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.purposes), {
+                empty: 'لا توجد تحصيلات مطابقة.', numeric: [1, 2, 3],
+                foot: ['الإجمالي', fmtNum(totals.count), totals.totalCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.totalCents)]
+            })}
+            ${renderSheetBlock('التحصيل حسب طريقة الدفع', ['طريقة الدفع', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.methods), {
+                empty: 'لا توجد تحصيلات مطابقة.', numeric: [1, 2, 3],
+                foot: ['الإجمالي', fmtNum(totals.count), totals.totalCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.totalCents)]
+            })}
+            ${renderSheetBlock('التحصيل حسب الصندوق', ['الصندوق', 'الحركات', 'النسبة', 'المبلغ'], shareRows(report.funds), {
+                empty: 'لا توجد تحصيلات مطابقة.', numeric: [1, 2, 3], collapsed: true,
+                foot: ['الإجمالي', fmtNum(totals.count), totals.totalCents > 0 ? fmtNum(100) + '٪' : '—', money(totals.totalCents)]
+            })}
+            ${renderSheetBlock('التحصيل شهرًا بشهر', ['الشهر', 'الحركات', 'التحصيل', 'نسبته من الفترة'], monthRows, {
+                empty: 'لا توجد تحصيلات مطابقة.', numeric: [1, 2, 3], collapsed: true, tableClass: 'statement-table',
+                foot: ['الإجمالي', fmtNum(totals.count), money(totals.totalCents), totals.totalCents > 0 ? fmtNum(100) + '٪' : '—']
+            })}
+            ${renderChartFold('collectionsReportChart', 'التصور البياني - التحصيل حسب الغرض', {
+                hasData: chartHasData,
+                empty: 'لا توجد تحصيلات مطابقة لعرض التوزيع.',
+                ariaLabel: 'مخطط دائري لتوزيع التحصيل حسب الغرض؛ البيانات نفسها متاحة في الجدول.',
+                summary: chartHasData ? [
+                    { label: 'إجمالي التحصيل', cents: totals.totalCents, tone: 'emerald' },
+                    { label: 'عدد الأغراض', text: fmtNum(report.purposes.length) },
+                    { label: 'أعلى غرض', text: topPurpose.label, note: fmtMoney(topPurpose.cents / 100) },
+                    { label: 'شقق دفعت', text: fmtNum(totals.residentsCount) }
+                ] : []
+            })}
+            ${renderReportNotes([
+                '<p>تقرير للقراءة فقط ولا يعدل أي بيانات. كل رقم هنا حركة دخل مسجلة في الخزنة.</p>',
+                paidDateBasis
+                    ? '<p>الأساس هنا <b>يوم الدفع الفعلي</b>، فالأرقام مش مربوطة بشهر الاستحقاق ومش لازم تساوي تقرير الخزنة الرئيسي — الرقمين مايتجمعوش مع بعض.</p>'
+                    : '<p>الأساس هنا <b>شهر الاستحقاق</b> المكتوب على الحركة، فإجمالي التحصيل يساوي دخل «تقرير الخزنة الرئيسي» لنفس الفترة ونفس الفلاتر بالقرش.</p>',
+                '<p>الرصيد السابق المحتسب والإعفاءات مش تحصيل نقدي، فمش داخلين في التقرير ده.</p>',
+                report.filters.search ? '<p>البحث مطبّق على الملاحظات واسم الشقة ورقم الإيصال والمبلغ والتاريخ.</p>' : ''
+            ])}
+        </div>`;
+}
+
+function applyCollectionsPreset() {
+    const select = /** @type {HTMLSelectElement | null} */ (document.getElementById('collectionsPreset'));
+    const mode = String(select?.value || '');
+    const months = typeof getBuildingMonthOptions === 'function' ? getBuildingMonthOptions(60) : [];
+    const current = typeof getCurrentMonth === 'function' ? getCurrentMonth() : '';
+    const currentKey = monthLabelToKey(current) || '';
+    if (!months.length || !currentKey) return;
+    let fromKey = currentKey;
+    if (mode === 'ytd') fromKey = currentKey.slice(0, 4) + '-01-01';
+    else if (/^\d+$/.test(mode)) fromKey = shiftStatementMonthKey(currentKey, -((Number(mode) || 1) - 1));
+    if (mode === 'custom') {
+        onCollectionsRangeChange();
+        return;
+    }
+    const fromLabel = getStatementMonthLabel(fromKey) || current;
+    setReportFilterControlValue('collectionsFrom', months.includes(fromLabel) ? fromLabel : months[0]);
+    setReportFilterControlValue('collectionsTo', current);
+    renderReportFilterSummaries();
+    invalidateCollectionsReportPreview();
+}
+
+function onCollectionsRangeChange() {
+    const preset = /** @type {HTMLSelectElement | null} */ (document.getElementById('collectionsPreset'));
+    if (preset) preset.value = 'custom';
+    invalidateCollectionsReportPreview();
+}
+
+async function generateCollectionsReport() {
+    if (!requireManager()) return;
+    const { from, to } = getCollectionsReportSelection();
+    const filters = getCollectionsReportFilters();
+    const report = buildCollectionsReport(from, to, filters);
+    if (!report) {
+        clearCollectionsReportPreview('اختار فترة صحيحة: «من شهر» لازم تكون قبل «إلى شهر» أو نفسها.');
+        return;
+    }
+    const preview = document.getElementById('collectionsPreview');
+    if (preview) preview.innerHTML = renderCollectionsReportHtml(report);
+    collectionsReportSnapshot = report;
+    collectionsReportSignature = getCollectionsReportSignature(from, to, filters);
+    setCollectionsReportActionsEnabled(true);
+    renderReportFilterSummaries();
+    if (typeof renderDoughnutValues === 'function' && reportPreviewChartHasData(report.purposes.map(item => item.cents))) {
+        await renderDoughnutValues(
+            'collectionsReportChart',
+            report.purposes.map(item => item.label),
+            report.purposes.map(item => item.cents / 100),
+            reportPreviewChartPalette(report.purposes.length),
+            { cutout: '55%' }
+        );
+    }
+}
+
+function getSelectedCollectionsReportSnapshot() {
+    if (!collectionsReportSnapshot) {
+        reportExportNoPreviewNotice('تقرير التحصيل');
+        return null;
+    }
+    const selected = getCollectionsReportSelection();
+    const filters = getCollectionsReportFilters();
+    if ((selected.from && selected.from !== collectionsReportSnapshot.fromMonth) ||
+        (selected.to && selected.to !== collectionsReportSnapshot.toMonth) ||
+        getCollectionsReportSignature(selected.from, selected.to, filters) !== collectionsReportSignature) {
+        reportExportNoPreviewNotice('تقرير التحصيل');
+        return null;
+    }
+    return collectionsReportSnapshot;
+}
+
+function renderCollectionsReportPdfHtml(report) { return withRawDigits(() => renderCollectionsReportPdfHtmlBody(report)); }
+
+function renderCollectionsReportPdfHtmlBody(report) {
+    const totals = report.totals;
+    const money = cents => fmtMoney(cents / 100);
+    const shareCell = row => statementPdfCell(row.share === null || row.share === undefined ? '—' : fmtNum(row.share) + '٪');
+    const groupRows = items => items.length
+        ? items.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#047857;font-weight:700') + shareCell(item) + '</tr>').join('')
+        : reportPdfEmptyRow(4, 'لا يوجد');
+    const detailRows = report.list.length
+        ? report.list.map(row => '<tr>'
+            + statementPdfCell(esc(reportPdfDate(row.date)))
+            + statementPdfCell(esc(row.receiptLabel))
+            + statementPdfCell(esc(row.apartment ? 'شقة ' + row.apartment : '—'))
+            + statementPdfCell(esc(row.residentName))
+            + statementPdfCell(esc(displayMonth(row.month)))
+            + statementPdfCell(esc(row.purposeLabel))
+            + statementPdfCell(esc(row.methodLabel))
+            + statementPdfCell(money(row.amountCents), 'color:#047857;font-weight:700')
+            + statementPdfCell(esc(row.notes || '—'))
+            + '</tr>').join('')
+        : reportPdfEmptyRow(9, 'لا يوجد');
+    const residentRows = report.residents.length
+        ? report.residents.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#047857;font-weight:700') + shareCell(item) + '</tr>').join('')
+        : reportPdfEmptyRow(4, 'لا يوجد');
+    const monthRows = report.months.map(row => '<tr>' + statementPdfCell(esc(displayMonth(row.month))) + statementPdfCell(fmtNum(row.count)) + statementPdfCell(money(row.cents), 'color:#047857;font-weight:700') + shareCell(row) + '</tr>').join('');
+    const summaryItems = [
+        { label: 'إجمالي التحصيل', cents: totals.totalCents, tone: 'emerald' },
+        { label: 'عدد الحركات', text: fmtNum(totals.count) },
+        { label: 'متوسط الحركة', cents: totals.averageCents },
+        { label: 'شقق دفعت', text: fmtNum(totals.residentsCount) + ' شقق' }
+    ];
+    const filtersLine = collectionsFiltersLine(report);
+    const generatedAtLabel = reportPdfDate(report.generatedAt);
+    const paidDateBasis = report.basis === 'paid-date';
+    return [
+        reportPdfDocumentOpen(),
+        reportPdfHeader([
+            'تقرير التحصيل — ', esc(displayMonth(report.fromMonth)), ' – ', esc(displayMonth(report.toMonth)),
+            ' • الأساس: ', esc(report.basisLabel)
+        ], [
+            'المدير: ', esc(resolveManagerName()),
+            ' • تم الإنشاء ', esc(generatedAtLabel),
+            filtersLine ? ' • ' + esc(filtersLine) : '',
+            paidDateBasis
+                ? ' • الأساس: يوم الدفع الفعلي، مش شهر الاستحقاق — رقم مختلف عن تقرير الخزنة الرئيسي عن قصد'
+                : ' • ' + esc(reportBasisLine('collections'))
+        ]),
+        reportPdfSection('الملخص', reportPdfSummaryTable(summaryItems)),
+        reportPdfSection('تفاصيل التحصيلات', reportPdfTable(
+            ['التاريخ', 'رقم الإيصال', 'الشقة', 'المالك', 'شهر الاستحقاق', 'الغرض', 'طريقة الدفع', 'المبلغ', 'ملاحظات'],
+            detailRows,
+            ['الإجمالي', '', '', '', '', '', fmtNum(totals.count) + ' حركة', money(totals.totalCents), '']
+        )),
+        reportPdfSection('ملخص لكل شقة', reportPdfTable(['الشقة', 'عدد الحركات', 'المبلغ', 'النسبة'], residentRows,
+            ['الإجمالي', fmtNum(totals.count), money(totals.totalCents), totals.totalCents > 0 ? '100%' : '—'])),
+        reportPdfSection('التحصيل حسب الغرض', reportPdfTable(['الغرض', 'الحركات', 'المبلغ', 'النسبة'], groupRows(report.purposes),
+            ['الإجمالي', fmtNum(totals.count), money(totals.totalCents), totals.totalCents > 0 ? '100%' : '—'])),
+        reportPdfSection('التحصيل حسب طريقة الدفع', reportPdfTable(['طريقة الدفع', 'الحركات', 'المبلغ', 'النسبة'], groupRows(report.methods),
+            ['الإجمالي', fmtNum(totals.count), money(totals.totalCents), totals.totalCents > 0 ? '100%' : '—'])),
+        reportPdfSection('التحصيل حسب الصندوق', reportPdfTable(['الصندوق', 'الحركات', 'المبلغ', 'النسبة'], groupRows(report.funds),
+            ['الإجمالي', fmtNum(totals.count), money(totals.totalCents), totals.totalCents > 0 ? '100%' : '—'])),
+        reportPdfSection('التحصيل شهرًا بشهر', reportPdfTable(['الشهر', 'الحركات', 'التحصيل', 'النسبة'], monthRows,
+            ['الإجمالي', fmtNum(totals.count), money(totals.totalCents), totals.totalCents > 0 ? '100%' : '—'])),
+        '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
+        paidDateBasis
+            ? 'الأساس هنا يوم الدفع الفعلي، فالأرقام مش مربوطة بشهر الاستحقاق ومش لازم تساوي تقرير الخزنة الرئيسي.'
+            : 'الأساس هنا شهر الاستحقاق، فإجمالي التحصيل يساوي دخل تقرير الخزنة الرئيسي لنفس الفترة ونفس الفلاتر.',
+        ' الرصيد السابق المحتسب والإعفاءات مش تحصيل نقدي، فمش داخلين في التقرير. تقرير للقراءة فقط.',
+        '</p>',
+        reportPdfFooter(generatedAtLabel),
+        '</div>'
+    ].join('');
+}
+
+function printCollectionsReport() {
+    if (!requireManager()) return;
+    const report = getSelectedCollectionsReportSnapshot();
+    if (!report) return;
+    const title = document.getElementById('printBuildingTitle');
+    const meta = document.getElementById('printBuildingMeta');
+    const previousTitle = title ? title.textContent : '';
+    const previousMeta = meta ? meta.textContent : '';
+    if (title) title.textContent = `تقرير التحصيل - ${state.buildingName || 'Manzil'}`;
+    const filtersLine = collectionsFiltersLine(report);
+    if (meta) meta.textContent = `الفترة ${displayMonth(report.fromMonth)} – ${displayMonth(report.toMonth)} • الأساس: ${report.basisLabel}${filtersLine ? ' • ' + filtersLine : ''} • ${resolveManagerName()} • تم الإنشاء ${reportPrintedAtLabel()}`;
+    document.body.classList.remove('print-landlord', 'print-statement', 'print-period', 'print-expenses', 'print-operating-profit');
+    document.body.classList.add('print-collections');
+    const restore = () => {
+        document.body.classList.remove('print-collections');
+        if (title) title.textContent = previousTitle;
+        if (meta) meta.textContent = previousMeta;
+    };
+    window.addEventListener('afterprint', restore, { once: true });
+    window.print();
+}
+
+function collectionsFileSlug(report) {
+    const suffix = [
+        report.filters.resident ? 'apt-' + (reportResidentFileSlug(report.filters.resident) || 'x') : '',
+        report.filters.purpose || '',
+        report.filters.cashAccount || '',
+        report.filters.paymentMethod || '',
+        report.filters.basis === 'paid-date' ? 'paid-date' : ''
+    ].filter(Boolean).join('_');
+    return getPeriodReportFileSlug(report) + (suffix ? '_' + suffix : '');
+}
+
+function exportCollectionsCsv() {
+    if (!requireManager()) return;
+    const report = getSelectedCollectionsReportSnapshot();
+    if (!report) return;
+    const rows = [
+        ['الفترة', report.rangeLabel, 'الأساس', report.basisLabel, 'الفلاتر', collectionsFiltersLine(report) || 'كل الحركات'],
+        ['التاريخ', 'رقم الإيصال', 'الشقة', 'المالك', 'شهر الاستحقاق', 'الغرض', 'الصندوق', 'طريقة الدفع', 'المبلغ', 'ملاحظات']
+    ];
+    report.list.forEach(row => rows.push([
+        String(row.date || '').slice(0, 10),
+        row.receiptNo || '',
+        row.apartment,
+        row.residentName,
+        row.month,
+        row.purposeLabel,
+        row.fundLabel,
+        row.methodLabel,
+        row.amountCents / 100,
+        row.notes
+    ]));
+    rows.push(['الإجمالي', '', '', '', '', '', '', String(report.totals.count) + ' حركة', report.totals.totalCents / 100, '']);
+    rows.push([]);
+    rows.push(['التحصيل حسب الغرض']);
+    rows.push(['الغرض', 'الحركات', 'المبلغ', 'النسبة']);
+    report.purposes.forEach(item => rows.push([item.label, item.count, item.cents / 100, item.share === null ? '' : item.share + '٪']));
+    rows.push([]);
+    rows.push(['ملخص لكل شقة']);
+    rows.push(['الشقة', 'الحركات', 'المبلغ', 'النسبة']);
+    report.residents.forEach(item => rows.push([item.label, item.count, item.cents / 100, item.share === null ? '' : item.share + '٪']));
+    downloadCsv(`manzil_collections_${collectionsFileSlug(report)}.csv`, exportRows(rows));
+    toast('تم تصدير تقرير التحصيل', 'success');
+}
+
+function exportCollectionsExcel() {
+    if (!requireManager()) return;
+    const report = getSelectedCollectionsReportSnapshot();
+    if (!report) return;
+    if (typeof exportReportWithDetailExcel !== 'function') return;
+    const money = cents => (Math.round(Number(cents) || 0)) / 100;
+    const summary = [
+        ['البند', 'القيمة'],
+        ['الفترة', report.rangeLabel],
+        ['الأساس', report.basisLabel],
+        ['الشقة', report.filtersLabel.resident],
+        ['غرض التحصيل', report.filtersLabel.purpose],
+        ['الصندوق', report.filtersLabel.cashAccount],
+        ['طريقة الدفع', report.filtersLabel.paymentMethod],
+        ['إجمالي التحصيل', money(report.totals.totalCents)],
+        ['عدد الحركات', report.totals.count],
+        ['متوسط الحركة', money(report.totals.averageCents)],
+        ['شقق دفعت', report.totals.residentsCount],
+        [],
+        ['التحصيل حسب الغرض'],
+        ['الغرض', 'الحركات', 'المبلغ', 'النسبة'],
+        ...report.purposes.map(item => [item.label, item.count, money(item.cents), item.share === null ? '' : item.share + '٪']),
+        [],
+        ['التحصيل حسب طريقة الدفع'],
+        ['طريقة الدفع', 'الحركات', 'المبلغ', 'النسبة'],
+        ...report.methods.map(item => [item.label, item.count, money(item.cents), item.share === null ? '' : item.share + '٪']),
+        [],
+        ['ملخص لكل شقة'],
+        ['الشقة', 'الحركات', 'المبلغ', 'النسبة'],
+        ...report.residents.map(item => [item.label, item.count, money(item.cents), item.share === null ? '' : item.share + '٪'])
+    ];
+    const details = [
+        ['التاريخ', 'رقم الإيصال', 'الشقة', 'المالك', 'شهر الاستحقاق', 'الغرض', 'الصندوق', 'طريقة الدفع', 'المبلغ', 'ملاحظات'],
+        ...report.list.map(row => [
+            String(row.date || '').slice(0, 10), row.receiptNo || '', row.apartment, row.residentName, row.month,
+            row.purposeLabel, row.fundLabel, row.methodLabel, money(row.amountCents), row.notes
+        ]),
+        ['الإجمالي', '', '', '', '', '', '', String(report.totals.count) + ' حركة', money(report.totals.totalCents), '']
+    ];
+    exportReportWithDetailExcel(
+        `manzil_collections_${collectionsFileSlug(report)}`,
+        `تقرير التحصيل - ${state.buildingName || 'Manzil'}`,
+        summary,
+        details,
+        {
+            'الفترة': report.rangeLabel,
+            'الأساس': report.basisLabel,
+            'الفلاتر': collectionsFiltersLine(report) || 'كل الحركات',
+            'تاريخ الإنشاء': new Date(report.generatedAt || Date.now())
+        }
+    );
+}
+
+async function exportCollectionsPdf() {
+    if (!requireManager()) return;
+    const report = getSelectedCollectionsReportSnapshot();
+    if (!report) return;
+    await downloadStatementPdf(
+        renderCollectionsReportPdfHtml(report),
+        `manzil_collections_${collectionsFileSlug(report)}.pdf`,
+        'collectionsPdfBtn',
+        'تم إنشاء تقرير التحصيل PDF.',
+        'Collections report PDF export failed:',
+        () => !!collectionsReportSnapshot
+    );
+}
+
 const ADJUSTMENT_REPORT_KIND_LABELS = { waiver: 'إعفاء', discount: 'تخفيض' };
 
 function getAdjustmentReportKindLabel(kind) {
@@ -4735,6 +5334,13 @@ if (typeof window !== 'undefined') {
     window.exportPeriodReportExcel = exportPeriodReportExcel;
     window.exportPeriodReportPdf = exportPeriodReportPdf;
     window.generateExpensesReport = generateExpensesReport;
+    window.generateCollectionsReport = generateCollectionsReport;
+    window.applyCollectionsPreset = applyCollectionsPreset;
+    window.onCollectionsRangeChange = onCollectionsRangeChange;
+    window.printCollectionsReport = printCollectionsReport;
+    window.exportCollectionsCsv = exportCollectionsCsv;
+    window.exportCollectionsExcel = exportCollectionsExcel;
+    window.exportCollectionsPdf = exportCollectionsPdf;
     window.onExpensesComparisonChange = onExpensesComparisonChange;
     window.printExpensesReport = printExpensesReport;
     window.exportExpensesReportCsv = exportExpensesReportCsv;
@@ -4770,6 +5376,7 @@ if (typeof window !== 'undefined') {
     window.invalidateLandlordReportPreview = invalidateLandlordReportPreview;
     window.invalidatePeriodReportPreview = invalidatePeriodReportPreview;
     window.invalidateExpensesReportPreview = invalidateExpensesReportPreview;
+    window.invalidateCollectionsReportPreview = invalidateCollectionsReportPreview;
     window.invalidateAdjustmentsReportPreview = invalidateAdjustmentsReportPreview;
     window.initReportTemplatesUI = initReportTemplatesUI;
     window.saveReportTemplateFromPanel = saveReportTemplateFromPanel;

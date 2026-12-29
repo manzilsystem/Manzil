@@ -56,7 +56,7 @@ function load() {
     return vm.runInNewContext(
         `${sources.join('\n')}\n({
             state, REPORT_BASIS, clearReportModelCache,
-            buildCashFlowReport, buildPeriodReport, buildLandlordReportModel, buildExpensesReport,
+            buildCashFlowReport, buildPeriodReport, buildLandlordReportModel, buildExpensesReport, buildCollectionsReport,
             buildPaymentMethodsReport, buildExpenseVarianceReport, buildCashboxForecastReport, buildAnnualSummaryReport,
             renderReportHeader, renderCashFlowHtml, renderAnnualSummaryHtml, annualSummaryCsvRows, renderCashboxForecastHtml, renderPeriodReportHtml
         })`,
@@ -102,6 +102,7 @@ const CASH_READERS = {
     period: (api, from, to) => { const r = api.buildPeriodReport(from, to); return { income: r.totals.totalIncomeCents, expense: r.totals.expenseCents }; },
     landlord: (api, from) => { const r = api.buildLandlordReportModel(from); return { income: r.totalIncCents, expense: r.totalExpCents }; },
     expenses: (api, from, to) => ({ income: null, expense: api.buildExpensesReport(from, to).totals.expenseCents }),
+    collections: (api, from, to) => ({ income: api.buildCollectionsReport(from, to).totals.totalCents, expense: null }),
     paymentMethods: (api, from, to) => ({ income: api.buildPaymentMethodsReport(from, to).totals.cents, expense: null }),
     expenseVariance: (api, from) => ({ income: null, expense: api.buildExpenseVarianceReport(from).totals.currentCents })
 };

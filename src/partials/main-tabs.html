@@ -561,6 +561,15 @@
                             </span>
                             <span class="report-index-state" data-report-freshness="cashflow">لم تُعرض</span>
                         </button>
+                        <button type="button" class="report-index-item report-tone-emerald" data-report-nav="collections" data-report-glyph="19" aria-controls="collectionsPanel" data-on="click" data-action="switchReportTab" data-args='["collections"]'>
+                            <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                            <span class="report-index-copy">
+                                <span class="report-card-line"><b>تقرير التحصيل</b><span class="report-index-badge">فترة</span></span>
+                                <small>كل إيصال في الفترة بسطر واحد، بفلاتر الشقة والغرض والصندوق وطريقة الدفع.</small>
+                                <span class="report-index-open">افتح التقرير <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+                            </span>
+                            <span class="report-index-state" data-report-freshness="collections">لم تُعرض</span>
+                        </button>
                         <button type="button" class="report-index-item report-tone-rose" data-report-nav="expenses" data-report-glyph="04" aria-controls="expensesReportCard" data-on="click" data-action="switchReportTab" data-args='["expenses"]'>
                             <span class="report-index-icon" aria-hidden="true"><i class="fa-solid fa-chart-pie"></i></span>
                             <span class="report-index-copy">
@@ -907,6 +916,76 @@
                     <button type="button" id="cashFlowExcelBtn" data-on="click" data-action="exportCashFlowExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
                 </div>
                 <p class="report-hint no-print">كل الأرقام من نفس بيانات التحصيل والمصروفات، محسوبة بالقرش. تغيير أي فلتر يحدّث التقرير في مكانه. «تنزيل PDF» بينتج ملف صورة عشان العربي يطلع مظبوط، فالنص جواه مش قابل للتحديد؛ و«تنزيل صورة» صورة PNG للعرض السريع.</p>
+            </div>
+            <div id="collectionsPanel" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
+                <div class="report-card-head no-print">
+                    <div class="report-card-heading">
+                        <span class="report-card-icon report-tone-emerald" aria-hidden="true"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                        <div class="min-w-0">
+                            <h2 class="report-card-title">تقرير التحصيل</h2>
+                            <p class="report-card-subtitle">كل حركة دخل الخزنة في الفترة بسطر واحد، بفلاتر الشقة والغرض والصندوق وطريقة الدفع، مع تفصيل لكل شقة.</p>
+                        </div>
+                    </div>
+                    <span class="report-card-badge report-tone-emerald">فترة</span>
+                </div>
+                <div class="report-toolbar report-toolbar-compact no-print">
+                    <label class="report-field ds-field" for="collectionsPreset">
+                        <span class="report-field-label ds-field__label">الفترة السريعة</span>
+                        <select id="collectionsPreset" aria-label="الفترة السريعة" data-on="change" data-action="applyCollectionsPreset" class="ds-control"><option value="1">الشهر الحالي</option><option value="3">آخر ٣ أشهر</option><option value="6" selected>آخر ٦ أشهر</option><option value="12">آخر ١٢ شهرًا (سنة)</option><option value="ytd">من بداية السنة</option><option value="custom">فترة أحددها (من شهر لشهر)</option></select>
+                    </label>
+                    <button type="button" class="report-filters-toggle no-print" data-report-filters-toggle aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>فلاتر أكتر</span> <b class="report-filters-count" data-report-filters-count hidden></b> <i class="fa-solid fa-chevron-down report-filters-chevron" aria-hidden="true"></i></button>
+                    <label class="report-field ds-field" data-report-fold for="collectionsFrom">
+                        <span class="report-field-label ds-field__label">من شهر</span>
+                        <select id="collectionsFrom" aria-label="من شهر" data-on="change" data-action="onCollectionsRangeChange" class="ds-control"></select>
+                    </label>
+                    <label class="report-field ds-field" data-report-fold for="collectionsTo">
+                        <span class="report-field-label ds-field__label">إلى شهر</span>
+                        <select id="collectionsTo" aria-label="إلى شهر" data-on="change" data-action="onCollectionsRangeChange" class="ds-control"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" data-report-fold for="collectionsResident">
+                        <span class="report-field-label ds-field__label">الشقة</span>
+                        <select id="collectionsResident" aria-label="فلتر الشقة" data-on="change" data-action="invalidateCollectionsReportPreview" class="ds-control"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" data-report-fold for="collectionsPurpose">
+                        <span class="report-field-label ds-field__label">غرض التحصيل</span>
+                        <select id="collectionsPurpose" aria-label="فلتر الغرض" data-on="change" data-action="invalidateCollectionsReportPreview" class="ds-control"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" data-report-fold for="collectionsCashAccount">
+                        <span class="report-field-label ds-field__label">الصندوق</span>
+                        <select id="collectionsCashAccount" aria-label="فلتر الصندوق" data-on="change" data-action="invalidateCollectionsReportPreview" class="ds-control"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" data-report-fold for="collectionsPaymentMethod">
+                        <span class="report-field-label ds-field__label">طريقة الدفع</span>
+                        <select id="collectionsPaymentMethod" aria-label="فلتر طريقة الدفع" data-on="change" data-action="invalidateCollectionsReportPreview" class="ds-control"></select>
+                    </label>
+                    <label class="report-field report-field-narrow" data-report-fold for="collectionsBasis">
+                        <span class="report-field-label ds-field__label">الأساس</span>
+                        <select id="collectionsBasis" aria-label="أساس التقرير" data-on="change" data-action="invalidateCollectionsReportPreview" class="ds-control">
+                            <option value="due-month" selected>شهر الاستحقاق</option>
+                            <option value="paid-date">يوم الدفع الفعلي</option>
+                        </select>
+                    </label>
+                    <label class="report-field" data-report-fold for="collectionsSearch">
+                        <span class="report-field-label ds-field__label">بحث</span>
+                        <input id="collectionsSearch" type="search" aria-label="بحث في التحصيلات" placeholder="ابحث في الملاحظات أو اسم الشقة أو رقم الإيصال" autocomplete="off" data-on="change" data-action="invalidateCollectionsReportPreview" class="ds-control">
+                    </label>
+                    <button type="button" data-on="click" data-action="generateCollectionsReport" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-eye" aria-hidden="true"></i> معاينة</button>
+                    <div class="report-filter-summary" data-report-filter-summary="collections" hidden>
+                        <span class="report-filter-summary-label">الفلاتر النشطة</span>
+                        <span class="report-filter-chips" data-report-filter-list></span>
+                        <button type="button" class="report-filter-clear" data-on="click" data-action="clearReportFilters" data-args='["collections"]'><i class="fa-solid fa-eraser" aria-hidden="true"></i> مسح الفلاتر</button>
+                    </div>
+                </div>
+                <div id="collectionsPreview" aria-live="polite" class="report-preview text-xs leading-relaxed">
+                    <p class="report-preview-empty">جارٍ تحضير التقرير…</p>
+                </div>
+                <div class="report-actions report-actions-4 no-print">
+                    <button type="button" id="collectionsPrintBtn" title="نص قابل للنسخ" data-on="click" data-action="printCollectionsReport" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-print" aria-hidden="true"></i> طباعة</button>
+                    <button type="button" id="collectionsPdfBtn" data-on="click" data-action="exportCollectionsPdf" disabled class="ds-btn ds-btn--primary" title="PDF بيتولد كصورة عشان العربي يطلع مظبوط — النص مش قابل للتحديد"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> تنزيل PDF</button>
+                    <button type="button" id="collectionsCsvBtn" data-on="click" data-action="exportCollectionsCsv" disabled class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> تصدير CSV</button>
+                    <button type="button" id="collectionsExcelBtn" data-on="click" data-action="exportCollectionsExcel" disabled title="تنزيل ملف Excel" aria-label="تنزيل ملف Excel" class="ds-btn ds-btn--secondary"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+                </div>
+                <p class="report-hint no-print">كل الأرقام من سجلات التحصيل نفسها، محسوبة بالقرش. الأساس الافتراضي شهر الاستحقاق — زي تقرير الخزنة الرئيسي بالحرف — ولو غيّرته ليوم الدفع الفعلي التقرير بيقول كده على وشه، والرقمين مايتجمعوش مع بعض.</p>
             </div>
             <div id="expensesReportCard" class="report-panel app-card p-5 rounded-3xl border space-y-4 hidden">
                 <div class="report-card-head no-print">

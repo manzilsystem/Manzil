@@ -299,6 +299,7 @@ function renderAll() {
     invalidateResidentStatementIfStale();
     invalidatePeriodReportIfStale();
     if (typeof invalidateExpensesReportIfStale === 'function') invalidateExpensesReportIfStale();
+    if (typeof invalidateCollectionsReportIfStale === 'function') invalidateCollectionsReportIfStale();
     if (typeof invalidateAdjustmentsReportIfStale === 'function') invalidateAdjustmentsReportIfStale();
     if (typeof invalidateExtendedReportsIfStale === 'function') invalidateExtendedReportsIfStale();
     if (typeof invalidateInsightsReportsIfStale === 'function') invalidateInsightsReportsIfStale();
@@ -577,6 +578,7 @@ function populateSelects() {
     populatePeriodReportSelects(months, current);
     if (typeof populateOperatingProfitSelects === 'function') populateOperatingProfitSelects();
     if (typeof populateExpensesReportFilters === 'function') populateExpensesReportFilters(months, current);
+    if (typeof populateCollectionsReportFilters === 'function') populateCollectionsReportFilters(months, current);
     if (typeof populateAdjustmentsReportFilters === 'function') populateAdjustmentsReportFilters(months, current);
     if (typeof populateExtendedReportFilters === 'function') populateExtendedReportFilters(months, current);
     if (typeof populateInsightsReportFilters === 'function') populateInsightsReportFilters(months, current);

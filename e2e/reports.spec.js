@@ -598,11 +598,11 @@ test('the grouped report cards are clickable and free of hub layers', async ({ p
     await expect(page.locator('#tab-reports')).toHaveAttribute('data-report-view', 'index');
     await expect(page.locator('.report-index')).toBeVisible();
     await expect(page.locator('.report-index-group')).toHaveCount(3);
-    await expect(page.locator('.report-index-item')).toHaveCount(18);
-    await expect(page.locator('.report-index-icon')).toHaveCount(18);
-    await expect(page.locator('.report-index-badge')).toHaveCount(18);
-    await expect(page.locator('.report-index-open')).toHaveCount(18);
-    await expect(page.locator('.report-index-state')).toHaveCount(18);
+    await expect(page.locator('.report-index-item')).toHaveCount(19);
+    await expect(page.locator('.report-index-icon')).toHaveCount(19);
+    await expect(page.locator('.report-index-badge')).toHaveCount(19);
+    await expect(page.locator('.report-index-open')).toHaveCount(19);
+    await expect(page.locator('.report-index-state')).toHaveCount(19);
     await expect(page.locator('.report-index-number')).toHaveCount(0);
     await expect(page.locator('[data-report-metric]')).toHaveCount(0);
     await expect(page.locator('#reportHub')).toHaveCount(0);
@@ -641,7 +641,7 @@ test('report search filters cards by name, function and category', async ({ page
 
     await page.locator('#reportIndexClear').click();
     await expect(search).toHaveValue('');
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(18);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(19);
     await expect(page.locator('#reportIndexClear')).toBeHidden();
 
     await search.fill('كشوف حسابات الملاك');
@@ -656,7 +656,7 @@ test('report search filters cards by name, function and category', async ({ page
     await expect(page.locator('.report-index-item:visible')).toHaveCount(0);
     await expect(page.locator('#reportIndexEmpty')).toBeVisible();
     await page.locator('.report-index-empty-clear').click();
-    await expect(page.locator('.report-index-item:visible')).toHaveCount(18);
+    await expect(page.locator('.report-index-item:visible')).toHaveCount(19);
 });
 
 test('quality surfaces stay out of printed output', async ({ page }) => {
@@ -1694,14 +1694,15 @@ test('the grouped index keeps every report, description and open action', async 
       open: item.querySelector('.report-index-open')?.textContent.trim()
     })));
 
-    expect(cards.map(card => card.tab)).toEqual(['landlord', 'period', 'cashflow', 'expenses', 'expenseVariance',
+    expect(cards.map(card => card.tab)).toEqual(['landlord', 'period', 'cashflow', 'collections', 'expenses', 'expenseVariance',
       'paymentMethods', 'collectionCurve', 'annualSummary', 'cashForecast', 'statement', 'ownerStatements', 'apartments', 'arrears', 'paymentBehavior', 'adjustments', 'monthlyClose', 'operatingProfit', 'audit']);
-    expect(cards.map(card => card.group)).toEqual(['financial', 'financial', 'financial', 'financial', 'financial', 'financial',
+    expect(cards.map(card => card.group)).toEqual(['financial', 'financial', 'financial', 'financial', 'financial', 'financial', 'financial',
       'financial', 'financial', 'financial', 'owners', 'owners', 'owners', 'owners', 'owners', 'review', 'review', 'review', 'review']);
     const expected = {
       landlord: { title: 'الملخص المالي الشهري', badge: 'شهري', icon: 'fa-file-invoice-dollar' },
       period: { title: 'تقرير الفترة', badge: 'فترة', icon: 'fa-calendar-days' },
       cashflow: { title: 'تقرير الخزنة الرئيسي', badge: 'تحليل', icon: 'fa-chart-line' },
+      collections: { title: 'تقرير التحصيل', badge: 'فترة', icon: 'fa-hand-holding-dollar' },
       expenses: { title: 'تحليل المصروفات', badge: 'تحليل', icon: 'fa-chart-pie' },
       statement: { title: 'كشف حساب المالك', badge: 'كشف', icon: 'fa-file-invoice' },
       ownerStatements: { title: 'كشوف حسابات الملاك', badge: 'كشف', icon: 'fa-address-book' },

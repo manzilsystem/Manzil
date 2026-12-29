@@ -12,6 +12,7 @@
 | تقرير المالك الشهري | `landlord` | `income` + `expenses` + `residents` + `resident_adjustments` | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | تقرير الفترة | `period` | RPC `get_period_report` ثم نفس الجداول محليًا | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | تقرير الخزنة الرئيسي | `cashflow` | `income` + `expenses` + `cash_transfers` + `buildings` | `cash-due-month` | طباعة · PDF · CSV · Excel |
+| تقرير التحصيل | `collections` | `income` + `residents` | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | تحليل المصروفات | `expenses` | `expenses` | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | انحراف المصروفات | `expenseVariance` | `expenses` | `cash-due-month` | طباعة · PDF · CSV · Excel |
 | توزيع طرق الدفع | `paymentMethods` | `income` | `cash-due-month` | طباعة · PDF · CSV · Excel |
@@ -144,6 +145,16 @@
 - **التصدير:** PDF · CSV.
 - **ملاحظة:** سطر المطابقة بيفكّك الفرق عن الصافي النقدي لمكوّنات مسمّاة (إيرادات أخرى، غير محصّل) مجموعها = الفرق
   بالظبط، و«غير مفسّر» بيطلع بقيمته وبيتبلّغ عنه لو مش صفر.
+
+### ٣أ. تقرير التحصيل — `collections`
+- **السؤال:** الفترة دي دخل الخزنة كام، ومنين، وبأي طريقة دفع؟
+- **المصدر:** `income` + `residents` (للاسم ورقم الشقة) + أرقام الإيصالات من `receipts`.
+- **الأساس:** `cash-due-month` افتراضيًا (نفس تقرير الخزنة الرئيسي)، ومفتاح «يوم الدفع الفعلي» أساسه
+  `cash-paid-date` وبيعلن نفسه على وش التقرير.
+- **الفترة:** من شهر لشهر + أوضاع جاهزة. **الفلاتر:** الشقة، الغرض، الصندوق، طريقة الدفع، بحث نصي، الأساس.
+- **البلوكات:** إجمالي التحصيل وعدد الحركات ومتوسط الحركة وعدد الشقق · تفاصيل التحصيلات · ملخص لكل شقة ·
+  حسب الغرض · حسب طريقة الدفع · حسب الصندوق · شهرًا بشهر.
+- **التصدير:** طباعة · PDF · CSV · Excel (ملخص + تفاصيل).
 
 ## الفروق المعروفة (مقصودة)
 

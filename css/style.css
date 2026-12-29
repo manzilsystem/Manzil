@@ -2076,6 +2076,14 @@ body.owner-mode.modal-open #toastContainer { top: auto; bottom: calc(1.25rem + e
     body.print-operating-profit #operatingProfitPanel .report-table td { border-color: var(--print-line) !important; }
     body.print-operating-profit #operatingProfitPanel .report-table-wrap { overflow: visible !important; }
     body.print-operating-profit #operatingProfitPanel .report-actions { display: none !important; }
+    body.print-collections #printableArea > section:not(#tab-reports) { display: none !important; }
+    body.print-collections #tab-reports > :not(#collectionsPanel) { display: none !important; }
+    body.print-collections #collectionsPanel { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
+    body.print-collections #collectionsPanel .statement-table th,
+    body.print-collections #collectionsPanel .statement-table td { border-color: var(--print-line) !important; }
+    body.print-collections #collectionsPanel .sheet-wrap,
+    body.print-collections #collectionsPanel .report-table-wrap { overflow: visible !important; }
+    body.print-collections #collectionsPanel .report-actions { display: none !important; }
     body.print-expenses #printableArea > section:not(#tab-reports) { display: none !important; }
     body.print-expenses #tab-reports > :not(#expensesReportCard) { display: none !important; }
     body.print-expenses #expensesReportCard { padding: var(--space-none) !important; border: 0 !important; background: var(--print-bg) !important; box-shadow: none !important; }
