@@ -90,6 +90,9 @@ function clearReportFilters(tab) {
             setReportFilterControlValue('expensesReportCashAccount', '');
             setReportFilterControlValue('expensesReportCategory', '');
             setReportFilterControlValue('expensesReportComparison', 'none');
+            setReportFilterControlValue('expensesReportSearch', '');
+            setReportFilterControlValue('expensesReportMin', '');
+            setReportFilterControlValue('expensesReportMax', '');
             invalidateExpensesReportPreview();
             break;
         case 'adjustments':
@@ -2448,6 +2451,19 @@ function getExpensesReportSelection() {
     };
 }
 
+function getExpensesReportFilters() {
+    const read = id => String(/** @type {HTMLInputElement | null} */ (document.getElementById(id))?.value || '').trim();
+    const number = value => {
+        const parsed = Number(String(value || '').replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).replace(/,/g, ''));
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    };
+    return {
+        search: read('expensesReportSearch'),
+        min: number(read('expensesReportMin')),
+        max: number(read('expensesReportMax'))
+    };
+}
+
 function getExpensesReportCategoryFilter() {
     const select = typeof document !== 'undefined'
         ? /** @type {HTMLSelectElement | null} */ (document.getElementById('expensesReportCategory'))
@@ -2455,21 +2471,27 @@ function getExpensesReportCategoryFilter() {
     return String(select?.value || '').trim();
 }
 
-function buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '') {
-    const cacheKey = `expenses:${fromMonth}:${toMonth}:${cashAccountFilter}:${categoryFilter}`;
-    return getCachedReportModel(cacheKey, () => _buildExpensesReport(fromMonth, toMonth, cashAccountFilter, categoryFilter), () => true);
+function buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '', extra = {}) {
+    const cacheKey = `expenses:${fromMonth}:${toMonth}:${cashAccountFilter}:${categoryFilter}:${extra.search || ''}:${extra.min || ''}:${extra.max || ''}`;
+    return getCachedReportModel(cacheKey, () => _buildExpensesReport(fromMonth, toMonth, cashAccountFilter, categoryFilter, extra), () => true);
 }
 
-function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '') {
+function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '', extra = {}) {
     const keys = buildPeriodMonthKeys(fromMonth, toMonth);
     if (!keys) return null;
     const normalizedCashAccount = normalizeReportCashAccountFilter(cashAccountFilter);
     const normalizedCategory = String(categoryFilter || '').trim();
     const rangeLabels = new Set(keys.map(key => getStatementMonthLabel(key)));
+    const search = String(extra.search || '').trim().toLowerCase();
+    const minCents = Number(extra.min) > 0 ? Math.round(Number(extra.min) * 100) : 0;
+    const maxCents = Number(extra.max) > 0 ? Math.round(Number(extra.max) * 100) : 0;
     const expenses = (state.expenses || []).filter(expense =>
         rangeLabels.has(expense.month) &&
         reportCashAccountMatches(expense, normalizedCashAccount) &&
-        (!normalizedCategory || getExpenseCategoryValue(expense) === normalizedCategory));
+        (!normalizedCategory || getExpenseCategoryValue(expense) === normalizedCategory) &&
+        (!search || `${expense.title || ''} ${expense.notes || ''} ${getExpenseCategoryValue(expense)}`.toLowerCase().includes(search)) &&
+        (!minCents || toCents(expense.amount) >= minCents) &&
+        (!maxCents || toCents(expense.amount) <= maxCents));
     const categoryTotals = new Map();
     const fundTotals = new Map();
     expenses.forEach(expense => {
@@ -2535,6 +2557,9 @@ function _buildExpensesReport(fromMonth, toMonth, cashAccountFilter = '', catego
         cashAccountLabel: reportCashAccountFilterLabel(normalizedCashAccount),
         categoryFilter: normalizedCategory,
         categoryLabel: normalizedCategory || 'كل التصنيفات',
+        search,
+        minCents,
+        maxCents,
         rangeLabel: `${fromMonth} – ${toMonth}`,
         generatedAt: new Date().toISOString()
     };
@@ -2563,6 +2588,11 @@ function getSelectedExpensesReportSnapshot() {
         toast('اعرض معاينة التصنيف المحدد أولًا','error');
         return null;
     }
+    const extraFilters = getExpensesReportFilters();
+    if (getExpensesReportSignature(selected.from, selected.to, expensesReportSnapshot.cashAccountFilter, expensesReportSnapshot.categoryFilter, extraFilters) !== expensesReportSignature) {
+        toast('اعرض معاينة نفس الفلاتر أولًا','error');
+        return null;
+    }
     return expensesReportSnapshot;
 }
 
@@ -2577,9 +2607,9 @@ function renderExpensesReportHtml(report) {
         item.share === null ? '—' : fmtNum(item.share) + '٪', money(item.cents)
     ]);
     const detailRows = report.list.map(expense => [
-        esc(expense.title), esc(displayMonth(expense.month)),
+        esc(expense.date ? formatDate(expense.date) : '—'), esc(expense.title), esc(displayMonth(expense.month)),
         esc(getExpenseCategoryValue(expense)), esc(reportCashAccountLabel(expense.cashAccountCode)),
-        money(toCents(expense.amount))
+        money(toCents(expense.amount)), esc(expense.notes || '—')
     ]);
     const monthRows = report.months.map(row => [
         esc(displayMonth(row.month)), fmtNum(row.count), money(row.expenseCents),
@@ -2634,9 +2664,9 @@ function renderExpensesReportHtml(report) {
                 empty: 'لا توجد مصروفات مطابقة.', numeric: [1, 2, 3], tableClass: 'statement-table',
                 foot: ['الإجمالي', fmtNum(totals.count), total(totals.expenseCents), totals.expenseCents > 0 ? fmtNum(100) + '٪' : '—']
             })}
-            ${renderSheetBlock('تفاصيل المصروفات', ['المصروف', 'الشهر', 'التصنيف', 'الصندوق', 'المبلغ'], detailRows, {
-                empty: 'لا توجد مصروفات مطابقة.', numeric: [4],
-                foot: ['الإجمالي', '', '', fmtNum(totals.count) + ' حركة', total(totals.expenseCents)]
+            ${renderSheetBlock('تفاصيل المصروفات', ['التاريخ', 'المصروف', 'الشهر', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'], detailRows, {
+                empty: 'لا توجد مصروفات مطابقة.', numeric: [5],
+                foot: ['الإجمالي', '', '', '', fmtNum(totals.count) + ' حركة', total(totals.expenseCents), '']
             })}
             ${renderChartFold('expensesReportChart', 'التصور البياني - المصروف حسب التصنيف', {
                 hasData: expensesChartHasData,
@@ -2684,14 +2714,14 @@ function onExpensesComparisonChange() {
  * @param {string} categoryFilter
  * @returns {{html: string, breakdown: Object|null}}
  */
-function buildExpensesComparison(currentReport, cashAccountFilter, categoryFilter) {
+function buildExpensesComparison(currentReport, cashAccountFilter, categoryFilter, extraFilters = {}) {
     const mode = getExpensesComparisonMode();
     if (!mode || mode === 'none' || typeof getComparisonRange !== 'function' || typeof buildReportComparisonHtml !== 'function') {
         return { html: '', breakdown: null };
     }
     const range = getComparisonRange(currentReport.fromMonth, currentReport.toMonth, mode);
     if (!range || !range.fromMonth || !range.toMonth) return { html: '', breakdown: null };
-    const previousReport = buildExpensesReport(range.fromMonth, range.toMonth, cashAccountFilter, categoryFilter);
+    const previousReport = buildExpensesReport(range.fromMonth, range.toMonth, cashAccountFilter, categoryFilter, extraFilters);
     if (!previousReport) return { html: '', breakdown: null };
     // الفترة المقارنة لو مفيش فيها مصروفات خالص: المقارنة كلها (الإجماليات والتفصيل) تتحول لسطر واحد بدل أصفار.
     const previousTotals = previousReport.totals || {};
@@ -2729,7 +2759,8 @@ async function generateExpensesReport() {
     if (!from || !to) { toast('اختر شهر البداية والنهاية','error'); return; }
     const cashAccountFilter = getReportCashAccountFilter('expensesReportCashAccount');
     const categoryFilter = getExpensesReportCategoryFilter();
-    const report = buildExpensesReport(from, to, cashAccountFilter, categoryFilter);
+    const extraFilters = getExpensesReportFilters();
+    const report = buildExpensesReport(from, to, cashAccountFilter, categoryFilter, extraFilters);
     if (!report) {
         const message = getPeriodRangeError(from, to) || 'الفترة غير صحيحة.';
         clearExpensesReportPreview(message);
@@ -2738,11 +2769,11 @@ async function generateExpensesReport() {
     }
     const preview = document.getElementById('expensesReportPreview');
     if (!preview) return;
-    const expensesComparison = buildExpensesComparison(report, cashAccountFilter, categoryFilter);
+    const expensesComparison = buildExpensesComparison(report, cashAccountFilter, categoryFilter, extraFilters);
     preview.innerHTML = renderExpensesReportHtml(report) + expensesComparison.html;
     expensesReportSnapshot = report;
     expensesReportComparisonBreakdown = expensesComparison.breakdown;
-    expensesReportSignature = getExpensesReportSignature(from, to, cashAccountFilter, categoryFilter);
+    expensesReportSignature = getExpensesReportSignature(from, to, cashAccountFilter, categoryFilter, extraFilters);
     setExpensesReportActionsEnabled(true);
 
     // Render chart for expenses report (lazy-loaded Chart.js)

@@ -367,6 +367,9 @@ const REPORT_FILTER_DESCRIPTORS = {
         { id: 'expensesReportTo', label: 'إلى شهر' },
         { id: 'expensesReportCashAccount', label: 'الصندوق', text: reportCashAccountFilterLabel },
         { id: 'expensesReportCategory', label: 'التصنيف' },
+        { id: 'expensesReportSearch', label: 'بحث' },
+        { id: 'expensesReportMin', label: 'من مبلغ' },
+        { id: 'expensesReportMax', label: 'إلى مبلغ' },
         { id: 'expensesReportComparison', label: 'المقارنة', text: reportComparisonModeLabel }
     ],
     adjustments: [
@@ -1381,7 +1384,7 @@ function populateExpensesReportFilters(months, current = getCurrentMonth()) {
     }
 }
 
-function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '') {
+function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', categoryFilter = '', extra = {}) {
     const labels = new Set([fromMonth, toMonth]);
     const keys = new Set(buildPeriodMonthKeys(fromMonth, toMonth) || []);
     keys.forEach(key => labels.add(getStatementMonthLabel(key)));
@@ -1391,7 +1394,10 @@ function getExpensesReportSignature(fromMonth, toMonth, cashAccountFilter = '', 
         resolveManagerName(''),
         (state.expenses || []).filter(item => labels.has(item.month)),
         String(cashAccountFilter || '').trim(),
-        String(categoryFilter || '').trim()
+        String(categoryFilter || '').trim(),
+        String(extra.search || '').trim(),
+        String(extra.min || '').trim(),
+        String(extra.max || '').trim()
     ]);
 }
 
