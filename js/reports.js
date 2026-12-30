@@ -4535,7 +4535,7 @@ function renderExpensesReportPdfHtmlBody(report) {
         ? report.funds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#be123c;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '٪') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا يوجد');
     const detailRows = report.list.length
-        ? report.list.map(expense => '<tr>' + statementPdfCell(esc(reportPdfDate(expense.date))) + statementPdfCell(esc(displayMonth(expense.month))) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
+        ? report.list.map(expense => '<tr>' + statementPdfCell(esc(reportPdfDate(expense.date) || '—')) + statementPdfCell(esc(displayMonth(expense.month))) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
         : reportPdfEmptyRow(7, 'لا يوجد');
     const matrixLabels = (report.categoryMonth && report.categoryMonth.labels) || [];
     const categoryMonthRows = matrixLabels.length

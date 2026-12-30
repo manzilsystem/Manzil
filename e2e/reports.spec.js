@@ -1429,8 +1429,9 @@ test('expenses report scopes by period, fund and category and exports csv', asyn
     for await (const chunk of stream) chunks.push(chunk);
     const csv = Buffer.concat(chunks).toString('utf8');
     expect(csv).toContain('"الفترة","يناير 2024 – فبراير 2024","الصندوق","صندوق التطوير","التصنيف","تطوير"');
-    expect(csv).toContain('"فبراير 2024","بلاط","تطوير","صندوق التطوير","25"');
-    expect(csv).toContain('"الإجمالي","","","","30"');
+    expect(csv).toContain('"التاريخ","الشهر","البيان","التصنيف","الصندوق","المبلغ","ملاحظات"');
+    expect(csv).toContain('"","فبراير 2024","بلاط","تطوير","صندوق التطوير","25",""');
+    expect(csv).toContain('"الإجمالي","","","","","30",""');
     expect(csv).not.toContain('كهرباء');
 
     await openReportFilters(page, '#expensesReportCategory');
