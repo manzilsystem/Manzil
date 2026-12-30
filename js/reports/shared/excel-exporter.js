@@ -824,8 +824,8 @@ function expensesReportToExcelRows(report) {
       ]
     : [];
   const details = [
-    ['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'],
-    ...report.list.map(e => [e.month, e.title, getExpenseCategoryValue(e),
+    ['التاريخ', 'الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'],
+    ...report.list.map(e => [String(e.date || '').slice(0, 10), e.month, e.title, getExpenseCategoryValue(e),
       getReportCashAccountLabel(e.cashAccountCode), toCents(e.amount) / 100, e.notes || '']),
     ...matrixRows
   ];

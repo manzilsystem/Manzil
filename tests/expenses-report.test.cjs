@@ -226,7 +226,7 @@ test('expenses CSV includes filter metadata, details and a fund/category suffix'
     assert.match(calls.download.content, /"الفترة","يناير 2024 – مارس 2024","الصندوق","صندوق التطوير","التصنيف","تطوير"/);
     assert.match(calls.download.content, /"الشهر","البيان","التصنيف","الصندوق","المبلغ","ملاحظات"/);
     assert.match(calls.download.content, /"مارس 2024","دهانات","تطوير","صندوق التطوير","20"/);
-    assert.match(calls.download.content, /"الإجمالي","","","","50"/);
+    assert.match(calls.download.content, /"الإجمالي","","","","","50",""/);
     assert.doesNotMatch(calls.download.content, /كهرباء/);
 });
 

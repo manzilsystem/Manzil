@@ -2815,9 +2815,10 @@ function exportExpensesReportCsv() {
     if (!report) { reportExportNoPreviewNotice('تقرير المصروفات'); return; }
     const rows = [
         ['الفترة', report.rangeLabel, 'الصندوق', report.cashAccountLabel, 'التصنيف', report.categoryLabel],
-        ['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات']
+        ['التاريخ', 'الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات']
     ];
     report.list.forEach(expense => rows.push([
+        String(expense.date || '').slice(0, 10),
         expense.month,
         expense.title,
         getExpenseCategoryValue(expense),
@@ -2825,7 +2826,7 @@ function exportExpensesReportCsv() {
         toCents(expense.amount) / 100,
         expense.notes || ''
     ]));
-    rows.push(['الإجمالي', '', '', '', report.totals.expenseCents / 100, '']);
+    rows.push(['الإجمالي', '', '', '', '', report.totals.expenseCents / 100, '']);
     const matrixLabels = (report.categoryMonth && report.categoryMonth.labels) || [];
     if (matrixLabels.length) {
         rows.push([]);
@@ -4534,8 +4535,8 @@ function renderExpensesReportPdfHtmlBody(report) {
         ? report.funds.map(item => '<tr>' + statementPdfCell(esc(item.label)) + statementPdfCell(fmtNum(item.count)) + statementPdfCell(money(item.cents), 'color:#be123c;font-weight:700') + statementPdfCell(item.share === null ? '—' : fmtNum(item.share) + '٪') + '</tr>').join('')
         : reportPdfEmptyRow(4, 'لا يوجد');
     const detailRows = report.list.length
-        ? report.list.map(expense => '<tr>' + statementPdfCell(esc(displayMonth(expense.month))) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
-        : reportPdfEmptyRow(6, 'لا يوجد');
+        ? report.list.map(expense => '<tr>' + statementPdfCell(esc(reportPdfDate(expense.date))) + statementPdfCell(esc(displayMonth(expense.month))) + statementPdfCell(esc(expense.title)) + statementPdfCell(esc(getExpenseCategoryValue(expense))) + statementPdfCell(esc(reportCashAccountLabel(expense.cashAccountCode))) + statementPdfCell(money(toCents(expense.amount)), 'color:#be123c;font-weight:700') + statementPdfCell(esc(expense.notes || '—')) + '</tr>').join('')
+        : reportPdfEmptyRow(7, 'لا يوجد');
     const matrixLabels = (report.categoryMonth && report.categoryMonth.labels) || [];
     const categoryMonthRows = matrixLabels.length
         ? report.categoryMonth.rows.map(row => '<tr>' + statementPdfCell(esc(displayMonth(row.month)))
@@ -4573,7 +4574,7 @@ function renderExpensesReportPdfHtmlBody(report) {
                 }), money(totals.expenseCents)]))
             : '',
         reportPdfSection('الأرقام الشهرية', reportPdfTable(['الشهر', 'عدد الحركات', 'المصروف', 'نسبته من الفترة'], monthRows, ['الإجمالي', fmtNum(totals.count), money(totals.expenseCents), totals.expenseCents > 0 ? '100%' : '—'])),
-        reportPdfSection('تفاصيل المصروفات', reportPdfTable(['الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'], detailRows)),
+        reportPdfSection('تفاصيل المصروفات', reportPdfTable(['التاريخ', 'الشهر', 'البيان', 'التصنيف', 'الصندوق', 'المبلغ', 'ملاحظات'], detailRows)),
         '<p style="' + REPORT_PDF_FOOTNOTE_STYLE + '">',
         'تقرير للقراءة فقط ولا يعدل أي بيانات. المصروفات محسوبة على شهر استحقاقها المسجل.',
         '</p>',
