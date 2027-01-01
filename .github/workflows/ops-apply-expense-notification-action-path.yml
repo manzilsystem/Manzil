@@ -37,7 +37,7 @@ jobs:
           grep -c "action_path" rollback-expense-notification-function.sql || true
           grep -c "tab-expenses" rollback-expense-notification-function.sql || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rollback-expense-notification-function
           path: rollback-expense-notification-function.sql
