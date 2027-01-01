@@ -81,22 +81,44 @@ const fmt = iso => new Intl.DateTimeFormat('en-GB', {
 const short = sha => String(sha).slice(0, 8);
 const cell = text => String(text).replace(/[|<>\[\]`]/g, ' ').replace(/\s+/g, ' ').trim();
 
+// عدّاد الفحوصات: GitHub بيرجّع run لكل محاولة، والفحص الواحد ممكن يبقى له أكتر من
+// run (إعادة تشغيل، shards). عدّ الـruns بيطلع رقم أكبر من عدد الفحوصات اللي صاحب
+// المشروع شايفها في الـPR، فيبقى رقم واحد بمعنيين. هنا بنجمّع بالاسم وناخد آخر run
+// لكل اسم، وبنحتفظ بعدد الـruns جانبًا عشان السطر يقول أساسه في نفس السطر.
 function summarizeChecks(runs) {
-    const done = new Set(['success', 'skipped', 'neutral']);
     const bad = new Set(['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale']);
-    const out = { total: runs.length, ok: 0, failed: [], pending: 0 };
+    const latest = new Map();
     for (const run of runs) {
+        const at = String(run.completed_at || run.started_at || '');
+        const prev = latest.get(run.name);
+        if (!prev || at >= prev.at) latest.set(run.name, { run, at });
+    }
+    const out = { runs: runs.length, total: latest.size, ok: 0, skipped: 0, failed: [], pending: 0 };
+    for (const { run } of latest.values()) {
         if (run.status !== 'completed') out.pending += 1;
-        else if (done.has(run.conclusion)) out.ok += 1;
+        else if (run.conclusion === 'success') out.ok += 1;
+        else if (run.conclusion === 'skipped' || run.conclusion === 'neutral') out.skipped += 1;
         else if (bad.has(run.conclusion)) out.failed.push(run.name);
         else out.pending += 1;
     }
     return out;
 }
 
+// كل سطر فيه عدّاد بيكتب أساسه: «فحوصات مميزة» = أسماء، و«runs» = المحاولات الخام.
+function describeChecks(c) {
+    return `فحوصات مميزة: ${c.ok} ناجح + ${c.skipped} مخطّي من ${c.total} (runs: ${c.runs})`;
+}
+
+// الفحوصات بتتقري كلها بصفحات: الكوميت الواحد ممكن يعدّي ١٠٠ run، وقراية صفحة
+// واحدة كانت بتخلي العدّاد يقف عند ١٠٠ ويطلع رقم مش هو عدد الفحوصات.
 async function checksFor(sha) {
-    const data = await gh(`/repos/${REPO}/commits/${sha}/check-runs?per_page=100`);
-    return summarizeChecks(data.check_runs);
+    const runs = [];
+    for (let page = 1; page <= 10; page += 1) {
+        const data = await gh(`/repos/${REPO}/commits/${sha}/check-runs?per_page=100&page=${page}`);
+        runs.push(...data.check_runs);
+        if (runs.length >= data.total_count || data.check_runs.length === 0) break;
+    }
+    return summarizeChecks(runs);
 }
 
 // قايمة الـPRs المقفولة مرتّبة بـupdated تنفع كبداية، بس مش كافية لوحدها: أي تعديل
@@ -142,8 +164,8 @@ function classify(row) {
     if (checksError || !checks) return { bucket: 'stopped', reason: `حالة الفحوصات ${NA} (${checksError || 'بدون رد'})` };
     if (checks.failed.length) return { bucket: 'stopped', reason: `فحص فاشل: ${checks.failed.join('، ')}` };
     if (checks.total === 0) return { bucket: 'running', reason: 'لسه ما فيش فحوصات على الكوميت' };
-    if (checks.pending > 0) return { bucket: 'running', reason: `فحوصات شغالة: ${checks.ok}/${checks.total} خلصت` };
-    return { bucket: 'next', reason: `الفحوصات ${checks.ok}/${checks.total} خضر (مؤكد من GitHub؛ مش معناه إن الدمج مسموح)` };
+    if (checks.pending > 0) return { bucket: 'running', reason: `فحوصات شغالة: ${checks.pending} من ${checks.total} فحص مميز لسه ما خلصش (runs: ${checks.runs})` };
+    return { bucket: 'next', reason: `${describeChecks(checks)} (مؤكد من GitHub؛ مش معناه إن الدمج مسموح)` };
 }
 
 async function readDeploy() {
@@ -334,7 +356,7 @@ push('## الملخص', '');
 push('**إيه اللي خلص**');
 if (merged.value) {
     const first = merged.value.recent[0];
-    push(`- ${merged.value.total} PR مدموجة على main كلها${merged24 === null ? '' : `، منها ${merged24} في آخر ٢٤ ساعة (محسوبة من آخر ${merged.value.last24.length} دمج مقروءين من GitHub)`}.`);
+    push(`- ${merged.value.total} PR مدموجة على main كلها${merged24 === null ? '' : `، منها ${merged24} في آخر ٢٤ ساعة (عدّاد دمج: محسوب من آخر ${merged.value.last24.length} دمج مقروء من GitHub)`}.`);
     if (first) push(`- آخر دمج: #${first.number} ${cell(first.title)} (${fmt(first.merged_at)}).`);
 } else push(`- الدمجات ${NA}: ${merged.error}`);
 if (site.value && deploy.value) {
@@ -356,7 +378,7 @@ if (deploy.value) {
     if (deployRunning.length) deployRunning.forEach(r => push(`- نشر شغال: Deploy Pages على ${short(r.head_sha)} (${r.status === 'queued' ? 'في الطابور' : 'بيتنفذ'} من ${fmt(r.created_at)}).`));
     else push('- مفيش نشر شغال دلوقتي.');
 } else push(`- حالة النشر ${NA}: ${deploy.error}`);
-if (mainChecks.value && mainChecks.value.pending > 0) push(`- فحوصات main نفسه: ${mainChecks.value.ok}/${mainChecks.value.total} خلصت.`);
+if (mainChecks.value && mainChecks.value.pending > 0) push(`- فحوصات main نفسه: ${mainChecks.value.pending} من ${mainChecks.value.total} فحص مميز لسه ما خلصش (runs: ${mainChecks.value.runs}).`);
 
 push('', '**إيه اللي واقف وليه**');
 if (open.value) {
@@ -385,13 +407,14 @@ if (liveSha && mainHead.value && liveSha !== mainHead.value.sha) push(`- نشر 
 push('', '## الدليل من المصدر', '');
 push('### PRs مفتوحة', `المصدر: GET /repos/${REPO}/pulls?state=open ثم /pulls/{n} و /commits/{sha}/check-runs`, '');
 if (open.value) {
-    push('| PR | العنوان | الكوميت | الفحوصات (خلصت/الكل، فاشل، شغال) | حالة الدمج | الحالة |', '|---|---|---|---|---|---|');
+    push('| PR | العنوان | الكوميت | الفحوصات (مميزة: ناجح + مخطّي من الكل، فاشل، شغال؛ runs) | حالة الدمج | الحالة |', '|---|---|---|---|---|---|');
     for (const row of open.value) {
         const c = row.checks;
-        const checks = c ? `${c.ok}/${c.total}، فاشل ${c.failed.length}، شغال ${c.pending}` : NA;
+        const checks = c ? `${c.ok} ناجح + ${c.skipped} مخطّي من ${c.total}، فاشل ${c.failed.length}، شغال ${c.pending} (runs: ${c.runs})` : NA;
         push(`| [#${row.pr.number}](${row.pr.html_url}) | ${cell(row.pr.title)} | ${short(row.pr.head.sha)} | ${checks} | ${row.detail ? row.detail.mergeable_state : NA} | ${classify(row).reason} |`);
     }
     if (open.value.length === 0) push('| (مفيش PR مفتوحة) | | | | | |');
+    push('', 'حالة الدمج هي قيمة GitHub الحيّة (clean/dirty/blocked/unknown)؛ blocked معناها فحص مطلوب لسه ما اتأكدش، مش فحص فاشل.');
 } else push(`${NA}: ${open.error}`);
 
 push('', '### آخر الدمجات', `المصدر: GET /repos/${REPO}/pulls?state=closed (المدموجة بس)، والإجمالي من search/issues is:merged`, '');
@@ -401,7 +424,7 @@ if (merged.value) {
 } else push(`${NA}: ${merged.error}`);
 
 push('', '### main والنشر', `المصدر: GET /repos/${REPO}/commits/main، /deployments?environment=github-pages، /actions/workflows/deploy-pages.yml/runs، و ${SITE_URL}/version.json`, '');
-if (mainHead.value) push(`- main: ${short(mainHead.value.sha)} (${fmt(mainHead.value.commit.committer.date)})${mainChecks.value ? `، فحوصات ${mainChecks.value.ok}/${mainChecks.value.total} خضر` : ''}`);
+if (mainHead.value) push(`- main: ${short(mainHead.value.sha)} (${fmt(mainHead.value.commit.committer.date)})${mainChecks.value ? `، ${describeChecks(mainChecks.value)}` : ''}`);
 else push(na('main', mainHead));
 if (deploy.value) {
     push(deploy.value.live ? `- آخر نشر ناجح على Pages: كوميت ${short(deploy.value.live.sha)} (${fmt(deploy.value.live.at)})` : `- آخر نشر ناجح على Pages: ${NA}`);
